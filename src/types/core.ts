@@ -50,7 +50,7 @@ export interface GridProps {
   /**
    * 'tree-group': 분기점의 체크에 따라 직계 자식 `checked=false, disabled`
    */
-  checkable?: boolean | 'tree-group'
+  checkable?: boolean | 'tree-group' | 'headless'
   editable?: boolean
   groupable?: boolean
   /**
@@ -135,6 +135,7 @@ export interface Column {
   suffix?: string
   renderer?: Record<string, unknown>
   icon?: string | ((value?: any) => string)
+  iconWithValue?: boolean
   displaying?: (value: any, cell: CellIndex, grid: GridBase) => any
 
   /**
@@ -188,3 +189,5 @@ export interface Option {
 export interface TabItem extends Option {
   count?: number
 }
+
+export type Checked = boolean | 'indeterminate' | 'Y' | 'N'

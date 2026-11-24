@@ -203,7 +203,7 @@ const generate = (
   grid.setColumns(columnsAdapter(dataColumns, props.editable))
   const hasEditor = Object.values(dataColumns).some(column => column.editor)
   grid.setEditOptions({ editable: props.editable || hasEditor, checkable: true, commitByCell: true, enterToNextCell: false })
-  grid.setCheckBar({ visible: !!(props.checkable ?? true) })
+  grid.setCheckBar({ visible: !!props.checkable, showAll: props.checkable !== 'headless' })
   grid.setDisplayOptions({
     showTooltip: true,
     tooltipEllipsisOnly: true,
@@ -221,7 +221,6 @@ const generate = (
   grid.setFixedOptions({ colCount: props.fixed?.column ?? 0, rowCount: props.fixed?.row ?? 0 })
   grid.setRowIndicator({ visible: props.numberable ?? false })
   grid.setStateBar({ visible: (!!props.editable && !props.stateInvisible) || props.stateVisible, errorVisible: true })
-  grid.setContextMenu([{ label: t('엑셀 다운로드'), name: 'excel' }])
   grid.onContextMenuItemClicked = (_grid, menu, data) => {
     if (menu.name === 'excel') {
       _grid.exportGrid({ type: 'excel', target: 'local', fileName: title })
@@ -406,6 +405,7 @@ const columnsAdapter = (columns: Record<string, Column>, editable?: boolean): Co
 
     if (def.editor?.type === 'dropdown') {
       def.editor = {
+        type: 'dropdown',
         domainOnly: true,
         textReadOnly: true,
         dropDownWhenClick: false,
@@ -418,7 +418,7 @@ const columnsAdapter = (columns: Record<string, Column>, editable?: boolean): Co
       def.renderer = {
         type: 'html',
         callback: (_: unknown, model: any) =>
-          `<span class="rg-cell-icon material-symbols-outlined">${typeof column.icon === 'function' ? column.icon(model?.value) : column.icon}</span>`
+          `<span class="rg-cell-icon material-symbols-outlined">${typeof column.icon === 'function' ? column.icon(model?.value) : column.icon}</span>${column.iconWithValue ? model?.value : ''}`
       }
     }
     if (column.renderer) def.renderer = column.renderer

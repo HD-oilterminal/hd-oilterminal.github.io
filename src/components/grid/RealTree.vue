@@ -123,8 +123,10 @@ onMounted(() => {
   const contextMenus = Object.keys(props.contextMenu ?? {}).map(label => ({ label, name: 'custom:' + label }))
   core.setContextMenu([
     ...(contextMenus.length ? [...contextMenus, { label: '-' }] : []),
-    { label: t('엑셀 다운로드'), name: 'excel' },
     { label: t('검색'), name: 'search' },
+    { label: t('엑셀 다운로드'), name: 'excel' },
+    { label: '-' },
+    { label: t('선택 복사'), name: 'copy' },
     { label: t('틀고정'), name: 'freeze' },
     { label: t('틀고정 해제'), name: 'unfreeze' }
   ])
@@ -137,6 +139,7 @@ onMounted(() => {
         grid
       )
     } else if (menu.name === 'excel') excel()
+    else if (menu.name === 'copy') core.copyToClipboard(core.getSelection())
     else if (menu.name === 'search') (core as SearchableGrid).onSearching()
     else if (menu.name === 'freeze') {
       core.setFixedOptions({ colCount: core.getColumnNames(true, false).indexOf(cell.column ?? '') })

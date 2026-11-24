@@ -2,9 +2,11 @@
 import { CheckboxIndicator, CheckboxRoot } from 'reka-ui'
 import { ref, watch } from 'vue'
 
+import { type Checked } from '../../types/core'
+
 const props = withDefaults(
   defineProps<{
-    modelValue?: boolean | 'indeterminate' | 'Y' | 'N'
+    modelValue?: Checked | any
     label?: string
     disabled?: boolean
     readonly?: boolean
@@ -18,11 +20,17 @@ const props = withDefaults(
 )
 
 const emit = defineEmits<{
-  'update:modelValue': [value: boolean | 'indeterminate']
-  change: [value: boolean | 'indeterminate']
+  'update:modelValue': [value: boolean | 'indeterminate' | 'Y' | 'N']
+  change: [value: boolean | 'indeterminate' | 'Y' | 'N']
 }>()
 
-const normalize = (v: boolean | 'indeterminate' | 'Y' | 'N') => ('Y' === v ? true : 'N' === v ? false : v)
+const normalize = (v: boolean | 'indeterminate' | 'Y' | 'N') => {
+  if (typeof props.modelValue === 'string') {
+    return v === true || v === 'Y' ? 'Y' : 'N'
+  }
+
+  return v
+}
 
 const root = ref<HTMLLabelElement>()
 
@@ -33,9 +41,6 @@ const onUpdate = (value: boolean | 'indeterminate' | 'Y' | 'N') => {
 watch(
   () => props.modelValue,
   (value, old) => {
-    if ('Y' === value) emit('update:modelValue', true)
-    if ('N' === value) emit('update:modelValue', false)
-
     if (old !== undefined) {
       emit('change', normalize(value))
       root.value?.dispatchEvent(new Event('change', { bubbles: true }))

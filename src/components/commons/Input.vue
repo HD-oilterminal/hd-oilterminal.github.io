@@ -260,7 +260,7 @@ defineExpose({ input })
   <div class="field-wrapper flex" :class="[breadth ? 'w-full' : 'w-fit', $props.wrapClass]">
     <label
       class="field field-input relative flex w-full items-center gap-1.5"
-      :class="{ 'cursor-not-allowed': disabled || readonly, required, linking }"
+      :class="{ 'cursor-not-allowed': disabled, disabled, readonly, required, linking }"
       :data-name="label"
     >
       <i
@@ -273,7 +273,8 @@ defineExpose({ input })
       <span
         class="flex h-[24px] shrink grow items-center rounded-md border border-gray-300 bg-white px-2 ring-blue-500 focus-within:ring-2 in-[.layer-popup]:max-w-full"
         :class="[
-          disabled || readonly ? 'cursor-not-allowed bg-gray-200! opacity-75' : '',
+          disabled ? 'cursor-not-allowed' : '',
+          disabled || readonly ? 'bg-gray-200! opacity-75' : '',
           required ? 'bg-[#fff9f0]!' : '',
           prefix ? 'gap-0!' : '',
           $props.class
