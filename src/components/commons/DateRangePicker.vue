@@ -386,7 +386,7 @@ const onKeydown = (e: KeyboardEvent) => {
   <div class="field-wrapper flex w-fit">
     <label
       class="field field-daterange relative flex w-full items-center gap-1.5"
-      :class="{ 'cursor-not-allowed': disabled || readonly, required }"
+      :class="{ 'cursor-default': disabled || readonly, required }"
       :data-name="label"
     >
       <i
@@ -404,7 +404,7 @@ const onKeydown = (e: KeyboardEvent) => {
               type="button"
               tabindex="-1"
               :disabled="disabled || readonly"
-              class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-75"
+              class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 disabled:cursor-default disabled:opacity-75"
               @click="shiftValue(-1)"
             >
               <svg
@@ -422,10 +422,7 @@ const onKeydown = (e: KeyboardEvent) => {
             </button>
             <div
               class="h-control-md inline-flex items-center rounded-md border border-gray-300 bg-white px-2 focus-within:ring-2 focus-within:ring-blue-500"
-              :class="[
-                disabled || readonly ? 'cursor-not-allowed bg-gray-200! opacity-75' : '',
-                required ? 'bg-[#fff9f0]!' : ''
-              ]"
+              :class="[disabled || readonly ? 'cursor-default bg-gray-200! opacity-75' : '', required ? 'bg-[#fff9f0]!' : '']"
             >
               <svg
                 width="14"
@@ -437,7 +434,7 @@ const onKeydown = (e: KeyboardEvent) => {
                 stroke-linecap="round"
                 stroke-linejoin="round"
                 color="#ccc"
-                :class="disabled || readonly ? 'cursor-not-allowed' : 'cursor-pointer'"
+                :class="disabled || readonly ? 'cursor-default' : 'cursor-pointer'"
                 @mousedown.prevent
                 @click="!disabled && !readonly && toggleOpen()"
               >
@@ -452,7 +449,7 @@ const onKeydown = (e: KeyboardEvent) => {
                 inputmode="numeric"
                 data-type="date"
                 :disabled="disabled && readonly"
-                class="w-12 rounded text-center tabular-nums outline-none disabled:cursor-not-allowed disabled:opacity-75"
+                class="w-12 rounded text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
               />
               <span class="-mx-1.5 text-gray-500 select-none">-</span>
               <input
@@ -461,7 +458,7 @@ const onKeydown = (e: KeyboardEvent) => {
                 inputmode="numeric"
                 data-type="date"
                 :disabled="disabled || readonly"
-                class="w-7 text-center tabular-nums outline-none disabled:cursor-not-allowed disabled:opacity-75"
+                class="w-7 text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
               />
               <span class="-mx-1.5 text-gray-500 select-none">-</span>
               <input
@@ -470,7 +467,7 @@ const onKeydown = (e: KeyboardEvent) => {
                 inputmode="numeric"
                 data-type="date"
                 :disabled="disabled || readonly"
-                class="w-7 text-center tabular-nums outline-none disabled:cursor-not-allowed disabled:opacity-75"
+                class="w-7 text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
               />
               <span class="px-1 text-gray-500 select-none">~</span>
               <input
@@ -479,7 +476,7 @@ const onKeydown = (e: KeyboardEvent) => {
                 inputmode="numeric"
                 data-type="date"
                 :disabled="disabled || readonly"
-                class="w-12 rounded px-1 text-center tabular-nums outline-none disabled:cursor-not-allowed disabled:opacity-75"
+                class="w-12 rounded px-1 text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
               />
               <span class="-mx-1.5 text-gray-500 select-none">-</span>
               <input
@@ -488,7 +485,7 @@ const onKeydown = (e: KeyboardEvent) => {
                 inputmode="numeric"
                 data-type="date"
                 :disabled="disabled || readonly"
-                class="w-7 text-center tabular-nums outline-none disabled:cursor-not-allowed disabled:opacity-75"
+                class="w-7 text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
               />
               <span class="-mx-1.5 text-gray-500 select-none">-</span>
               <input
@@ -497,7 +494,7 @@ const onKeydown = (e: KeyboardEvent) => {
                 inputmode="numeric"
                 data-type="date"
                 :disabled="disabled || readonly"
-                class="w-7 text-center tabular-nums outline-none disabled:cursor-not-allowed disabled:opacity-75"
+                class="w-7 text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
               />
             </div>
             <button
@@ -505,7 +502,7 @@ const onKeydown = (e: KeyboardEvent) => {
               type="button"
               tabindex="-1"
               :disabled="disabled || readonly"
-              class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-75"
+              class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 disabled:cursor-default disabled:opacity-75"
               @click="shiftValue(1)"
             >
               <svg

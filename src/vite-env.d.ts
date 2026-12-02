@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 
 interface Window {
+  _grid: any
   _session_time: number
 }
 

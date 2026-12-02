@@ -302,7 +302,7 @@ const onKeydown = (e: KeyboardEvent) => {
   <div class="field-wrapper flex">
     <label
       class="field field-date relative flex w-full items-center gap-1.5"
-      :class="{ 'cursor-not-allowed': disabled || readonly, required }"
+      :class="{ 'cursor-default': disabled || readonly, required }"
       :data-name="label"
     >
       <i
@@ -323,7 +323,7 @@ const onKeydown = (e: KeyboardEvent) => {
         >
           <div
             class="h-control-md inline-flex items-center rounded-md border border-gray-300 px-2 focus-within:ring-2 focus-within:ring-blue-500"
-            :class="[disabled || readonly ? 'cursor-not-allowed bg-gray-200! opacity-75' : '', required ? 'bg-[#fff9f0]!' : '']"
+            :class="[disabled || readonly ? 'cursor-default bg-gray-200! opacity-75' : '', required ? 'bg-[#fff9f0]!' : '']"
           >
             <svg
               width="14"
@@ -335,7 +335,7 @@ const onKeydown = (e: KeyboardEvent) => {
               stroke-linecap="round"
               stroke-linejoin="round"
               color="#ccc"
-              :class="disabled || readonly ? 'cursor-not-allowed' : 'cursor-pointer'"
+              :class="disabled || readonly ? 'cursor-default' : 'cursor-pointer'"
               @mousedown.prevent
               @click="!disabled && !readonly && toggleOpen()"
             >

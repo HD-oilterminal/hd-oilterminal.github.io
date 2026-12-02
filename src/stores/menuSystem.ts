@@ -42,7 +42,8 @@ export const menuSystem = defineStore(
     const clear = () => {
       menuLv1.value = []
       menuLv2.value = []
-      console.log('clear menus😉')
+
+      console.info('clear menus 😉')
     }
 
     const getSubMenus = (upperMenuId: string): MenuLv2Item[] => menuLv2.value.filter(m => m.upper_menu_id === upperMenuId)

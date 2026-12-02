@@ -41,7 +41,17 @@ declare module 'realgrid' {
     /**
      * 현재 선택된 행의 데이터를 반환 (선택된 행이 없으면 `undefined`)
      */
-    getCurrentRow(): Row | undefined
+    getCurrentRowData(): Row | undefined
+
+    /**
+     * 데이터 프로바이더의 전체 행 데이터를 반환 (필터/정렬과 무관, 트리는 하위 행이 `rows` 로 중첩)
+     */
+    getAllRowData(): Row[]
+
+    /**
+     * 체크된 행들의 데이터를 반환 (트리는 접힌 하위 행도 포함)
+     */
+    getCheckedRowData(): Row[]
   }
 }
 
@@ -49,9 +59,19 @@ GridBase.prototype.resetCurrent = function (this: GridBase) {
   if ((this.getCurrent().itemIndex ?? -1) > -1) this.clearCurrent()
 }
 
-GridBase.prototype.getCurrentRow = function (this: GridBase) {
-  const dataRow = this.getCurrent().dataRow ?? -1
+GridBase.prototype.getCurrentRowData = function (this: GridBase, dataRow = this.getCurrent().dataRow ?? -1) {
   return dataRow < 0 ? undefined : this.getDataSource().getJsonRow(dataRow)
+}
+
+GridBase.prototype.getAllRowData = function (this: GridBase) {
+  const provider = this.getDataSource()
+  return (provider instanceof LocalTreeDataProvider ? provider.getJsonRows(-1, true) : provider.getJsonRows()) as Row[]
+}
+
+GridBase.prototype.getCheckedRowData = function (this: GridBase) {
+  const provider = this.getDataSource()
+  const checked = this instanceof TreeView ? this.getCheckedRows(false) : (this as GridBase as GridView).getCheckedRows()
+  return checked.map(row => provider.getJsonRow(row) as Row)
 }
 
 export type ColumnType = DataColumn | SeriesColumn | LiteralColumn | ConfigObject | string

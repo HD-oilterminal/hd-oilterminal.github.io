@@ -1,7 +1,11 @@
 <script setup lang="ts">
+import { ref } from 'vue'
+
 import { state } from '../../composables/useAlert'
 import Button from '../commons/Button.vue'
 import Icon from '../commons/Icon.vue'
+
+let previousGrid: any
 
 const btnRef = ref()
 const isExpanded = ref(false)
@@ -9,6 +13,11 @@ const visible = ref(false)
 
 watch(state, state => {
   if (state) {
+    if (window._grid && document.activeElement?.closest('.rg-grid')) {
+      previousGrid = window._grid
+      delete window._grid
+    }
+
     isExpanded.value = false
     visible.value = true
     nextTick().then(() => btnRef.value?.focus())
@@ -25,6 +34,10 @@ const onConfirm = (clicked?: boolean) => {
 const onAfterLeave = () => {
   state.value?.resolve()
   state.value = null
+
+  if (previousGrid) {
+    previousGrid.setFocus()
+  }
 }
 
 const onKeydown = (e: KeyboardEvent) => {
