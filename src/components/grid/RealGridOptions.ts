@@ -28,7 +28,7 @@ import {
 } from 'realgrid'
 import { useI18n } from 'vue-i18n'
 
-import type { Column, ColumnGroup, ColumnHeader, GridProps, TreeProps } from '../../types/core'
+import type { Column, ColumnGroup, ColumnHeader, GridProps, Row, TreeProps } from '../../types/core'
 
 declare module 'realgrid' {
   interface GridBase {
@@ -37,11 +37,21 @@ declare module 'realgrid' {
      * (행 선택 없이 실행하면 오류 발생으로 확장)
      */
     resetCurrent(): void
+
+    /**
+     * 현재 선택된 행의 데이터를 반환 (선택된 행이 없으면 `undefined`)
+     */
+    getCurrentRow(): Row | undefined
   }
 }
 
 GridBase.prototype.resetCurrent = function (this: GridBase) {
   if ((this.getCurrent().itemIndex ?? -1) > -1) this.clearCurrent()
+}
+
+GridBase.prototype.getCurrentRow = function (this: GridBase) {
+  const dataRow = this.getCurrent().dataRow ?? -1
+  return dataRow < 0 ? undefined : this.getDataSource().getJsonRow(dataRow)
 }
 
 export type ColumnType = DataColumn | SeriesColumn | LiteralColumn | ConfigObject | string

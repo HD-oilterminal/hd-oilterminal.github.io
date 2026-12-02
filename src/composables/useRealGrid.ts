@@ -18,7 +18,12 @@ export const useRealGrid = () => {
     return Object.fromEntries(
       Object.entries(columns as Columns).map(([key, col]) => {
         if (!('subColumns' in col) && col.code) {
-          const items: Code[] = codes.list(col.code)
+          let items: Code[] = codes.list(col.code)
+
+          if (col.codeFilter) {
+            items = items.filter(col.codeFilter)
+          }
+
           if (items?.length) {
             return [
               key,

@@ -126,6 +126,7 @@ export interface Column {
   editor?: CellEditor
   styleName?: string
   code?: string
+  codeFilter?: (code: Code) => boolean
   options?: (ColumnOption | any)[]
   values?: string[]
   labels?: string[]
