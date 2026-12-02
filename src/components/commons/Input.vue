@@ -222,36 +222,42 @@ watch(
 )
 
 const iconAction = (e: Event) => {
-  if (e instanceof MouseEvent || (e instanceof KeyboardEvent && (e.key === 'Enter' || e.key === 'F2'))) {
+  if (
+    e instanceof MouseEvent ||
+    (e instanceof KeyboardEvent && (((e.metaKey || e.ctrlKey) && e.key === 'Enter') || e.key === 'F2'))
+  ) {
     if (props.linking) popupLinking(e)
+
+    input.value?.focus()
+
     emit('iconClick')
   }
 }
 
 const popupLinking = (e: Event) => {
-  let input
+  let element
 
   if (e instanceof MouseEvent) {
-    input = (e.target as HTMLElement)?.parentElement?.querySelector('input')
+    element = (e.target as HTMLElement)?.parentElement?.querySelector('input')
   } else {
-    input = e.target
+    element = e.target
   }
 
-  if (input) {
+  if (element) {
     e.preventDefault()
     e.stopPropagation()
-    document.documentElement.dataset.popupKeyword = (input as HTMLInputElement).value
+    document.documentElement.dataset.popupKeyword = (element as HTMLInputElement).value
     setTimeout(() => delete document.documentElement.dataset.popupKeyword, 5000)
   }
 }
 
-/*onMounted(() => {
-  input.value?.addEventListener('keyup', iconAction)
+onMounted(() => {
+  input.value?.addEventListener('keydown', iconAction)
 })
 
 onUnmounted(() => {
-  input.value?.removeEventListener('keyup', iconAction)
-})*/
+  input.value?.removeEventListener('keydown', iconAction)
+})
 
 defineExpose({ input })
 </script>
@@ -260,7 +266,7 @@ defineExpose({ input })
   <div class="field-wrapper flex" :class="[breadth ? 'w-full' : 'w-fit', $props.wrapClass]">
     <label
       class="field field-input relative flex w-full items-center gap-1.5"
-      :class="{ 'cursor-not-allowed': disabled, disabled, readonly, required, linking }"
+      :class="{ 'cursor-default': disabled, disabled, readonly, required, linking }"
       :data-name="label"
     >
       <i
@@ -273,7 +279,7 @@ defineExpose({ input })
       <span
         class="flex h-[24px] shrink grow items-center rounded-md border border-gray-300 bg-white px-2 ring-blue-500 focus-within:ring-2 in-[.layer-popup]:max-w-full"
         :class="[
-          disabled ? 'cursor-not-allowed' : '',
+          disabled ? 'cursor-default' : '',
           disabled || readonly ? 'bg-gray-200! opacity-75' : '',
           required ? 'bg-[#fff9f0]!' : '',
           prefix ? 'gap-0!' : '',
@@ -290,7 +296,7 @@ defineExpose({ input })
           :disabled="disabled"
           :readonly="readonly"
           :value="modelValue as string"
-          :class="`w-full shrink grow bg-transparent outline-none disabled:cursor-not-allowed disabled:text-gray-800 ${props.inputClass}`"
+          :class="`w-full shrink grow bg-transparent outline-none disabled:cursor-default disabled:text-gray-800 ${props.inputClass}`"
           @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
         />
         <input
@@ -302,7 +308,7 @@ defineExpose({ input })
           :placeholder="Array.isArray(placeholder) ? placeholder.join(', ') : placeholder"
           :disabled="disabled"
           :readonly="readonly"
-          :class="`w-full shrink grow bg-transparent tabular-nums outline-none disabled:cursor-not-allowed disabled:text-gray-800 ${props.inputClass}`"
+          :class="`w-full shrink grow bg-transparent tabular-nums outline-none disabled:cursor-default disabled:text-gray-800 ${props.inputClass}`"
           @focusin="(e: Event) => (e.target as HTMLInputElement).select()"
           @copy="
             (e: ClipboardEvent) => {
@@ -322,7 +328,7 @@ defineExpose({ input })
           :placeholder="Array.isArray(placeholder) ? placeholder.join(', ') : placeholder"
           :disabled="disabled"
           :readonly="readonly"
-          :class="`w-full shrink grow bg-transparent px-0.5 text-right tabular-nums outline-none disabled:cursor-not-allowed disabled:text-gray-800 ${props.inputClass}`"
+          :class="`w-full shrink grow bg-transparent px-0.5 text-right tabular-nums outline-none disabled:cursor-default disabled:text-gray-800 ${props.inputClass}`"
           @focusin="(e: Event) => (e.target as HTMLInputElement).select()"
           @copy="
             (e: ClipboardEvent) => {

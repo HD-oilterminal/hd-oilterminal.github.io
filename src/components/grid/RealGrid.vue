@@ -77,6 +77,12 @@ const mount = () => {
     }
   }
 
+  core.onCellClicked = (grid: GridBase, value: ClickData) => {
+    emit('cellClicked', value, grid)
+
+    if (value.dataRow != undefined) emit('rowClicked', data.getJsonRow(value.dataRow), value, grid)
+  }
+
   const click = (grid: GridBase, value: ClickData) => {
     emit('cellClicked', value, grid)
 
@@ -91,12 +97,14 @@ const mount = () => {
     emit('cellDblclicked', value, grid)
 
     if (value.dataRow != undefined) emit('rowDblclicked', data.getJsonRow(value.dataRow), value, grid)
+
+    window._grid = core
   }
 
   core.onCellDblClicked = dblclick
 
   core.onKeyDown = (grid, event) => {
-    const action = { Enter: click, F2: dblclick }[event.key]
+    const action = { Enter: event.metaKey || event.ctrlKey ? click : dblclick, F2: dblclick }[event.key]
     if (!action || grid.isEditing()) return true
 
     const { column, fieldIndex, ...current } = grid.getCurrent()

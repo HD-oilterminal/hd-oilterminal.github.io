@@ -3,10 +3,8 @@ import { computed, ref } from 'vue'
 
 import type { MenuLv1Item, MenuLv2Item } from '../../types/menu'
 
-const props = defineProps<{ openAsIs?: (menuId: string) => boolean }>()
-
 const menus = menuSystem()
-const mdi = mdiSystem()
+const { tabs, open: mdiOpen, isOpen: isMdiOpen } = mdiSystem()
 const { alert } = useAlert()
 const { t } = useI18n()
 
@@ -51,16 +49,14 @@ const openUpperMenu = (menuId: string) => {
 const openPage = (sub: MenuLv2Item) => {
   isExpanded.value = false
 
-  if (props.openAsIs?.(sub.menu_id)) return
-
-  if (mdi.tabs.every(t => t.id !== sub.menu_id)) {
+  if (tabs.every(t => t.id !== sub.menu_id)) {
     const max = document.getElementById('app-mdi')?.clientWidth ?? 0
-    if ((mdi.tabs.length + 1) * 150 > max) {
+    if ((tabs.length + 1) * 150 > max) {
       return alert(t('현재 열린 창이 너무 많습니다.'), { title: t('다른 창을 닫은 후 실행하세요.') })
     }
   }
 
-  mdi.open({
+  mdiOpen({
     id: sub.menu_id,
     menuId: sub.menu_id,
     title: sub.menu_nm
@@ -125,7 +121,7 @@ const close = () => {
             v-for="sub in menus.getSubMenus(selectedId)"
             :key="sub.menu_id"
             class="text-md cursor-pointer px-4 py-3 text-gray-600 hover:text-blue-700"
-            :class="mdi.isOpen(sub.menu_id) ? 'font-medium text-blue-600' : 'hover:bg-blue-50'"
+            :class="isMdiOpen(sub.menu_id) ? 'font-medium text-blue-600' : 'hover:bg-blue-50'"
             @click="openPage(sub)"
           >
             {{ sub.menu_nm }}

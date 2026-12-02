@@ -1,4 +1,5 @@
 import { defineStore } from 'pinia'
+import { ref } from 'vue'
 
 export interface MdiTab {
   title: string
@@ -19,7 +20,7 @@ export const mdiSystem = defineStore('mdi-system', () => {
 
     activeTabId.value = tab.id
 
-    console.debug('MDI(open)', tab.id, tab.title)
+    console.debug('MDI(open)', tab)
   }
 
   const close = (id: string) => {
