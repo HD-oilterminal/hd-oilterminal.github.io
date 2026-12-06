@@ -13,6 +13,7 @@ import {
   SelectViewport
 } from 'reka-ui'
 import { computed, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 
 import type { Option } from '../../types/core'
 import IconArrowDown from './IconArrowDown.vue'
@@ -23,6 +24,7 @@ const props = withDefaults(
     label?: string
     labelSize?: string
     options?: Option[]
+    optionAll?: boolean | string
     required?: boolean
     disabled?: boolean
     class?: string
@@ -34,6 +36,7 @@ const props = withDefaults(
     labelSize: '',
     required: false,
     options: () => [],
+    optionAll: false,
     class: '',
     noCloseFocus: false
   }
@@ -46,16 +49,24 @@ const emit = defineEmits<{
   change: [value: string]
 }>()
 
+const { t } = useI18n()
+
 const EMPTY_VALUE = '__EMPTY__'
 const toInternal = (v: string) => (v === '' ? EMPTY_VALUE : v)
 const toExternal = (v: string) => (v === EMPTY_VALUE ? '' : v)
 
 const root = ref<HTMLLabelElement>()
 
-const selectedLabel = computed(() => props.options.find(o => String(o.value) === String(props.modelValue ?? ''))?.label ?? '')
+const items = computed<Option[]>(() =>
+  props.optionAll
+    ? [{ label: t(props.optionAll === true ? '전체' : props.optionAll), value: '' }, ...props.options]
+    : props.options
+)
+
+const selectedLabel = computed(() => items.value.find(o => String(o.value) === String(props.modelValue ?? ''))?.label ?? '')
 
 watch(
-  () => [props.modelValue, props.options] as const,
+  () => [props.modelValue, items.value] as const,
   ([value, options]) => {
     if ((value === undefined || value === null || value === '') && options.length) {
       emit('update:modelValue', String(options[0].value))
@@ -129,7 +140,7 @@ const onUpdate = (v: string) => {
             </SelectScrollUpButton>
             <SelectViewport class="max-h-60 overflow-y-auto p-1">
               <SelectItem
-                v-for="option in options"
+                v-for="option in items"
                 :key="option.value"
                 :value="toInternal(option.value as string)"
                 :disabled="option.disabled"

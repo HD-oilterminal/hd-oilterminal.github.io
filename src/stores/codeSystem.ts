@@ -11,7 +11,7 @@ let codes = ref<Codes>({})
 
 export const select4Code = (
   code: string,
-  tops?: string | boolean | Option | Option[],
+  tops?: boolean | string | Option | Option[],
   condition?: (code: Code) => boolean
 ): Option[] => {
   let list = codes.value[code] ?? []
@@ -31,12 +31,16 @@ export const select4Code = (
   ]
 }
 
-export const select4Text = (...option: [string, string?][]): Option[] => [
-  ...option.map(opt => ({
-    value: opt[1],
-    label: opt[0]
-  }))
-]
+export const select4Text = (...option: (string[] | boolean)[]): Option[] => {
+  return option.reduce((a, b) => {
+    if (typeof b === 'boolean') b && a.push(SELECT_REQUIRED)
+    else a.push({ label: b[0], value: b[1] })
+
+    return a
+  }, [] as Option[])
+}
+
+export const OPTS_USE = select4Text(['사용', 'Y'], ['미사용', 'N'])
 
 export const codeSystem = defineStore(
   'code-system',
