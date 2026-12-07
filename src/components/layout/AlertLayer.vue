@@ -69,16 +69,16 @@ const onKeydown = (e: KeyboardEvent) => {
               </div>
             </div>
 
-            <h3 v-if="state.title" class="mb-2 text-center text-lg font-bold text-gray-900">
+            <!-- h3 v-if="state.title" class="mb-2 text-center text-lg text-gray-500">
               {{ state.title }}
-            </h3>
+            </h3 -->
 
-            <p class="text-center leading-relaxed whitespace-pre-wrap text-gray-500" v-html="state.message" />
+            <p class="text-center leading-relaxed whitespace-pre-wrap text-gray-900" v-html="state.message" />
           </div>
 
           <div v-if="state.detail" class="mt-3 flex min-h-0 flex-col" :class="isExpanded ? 'flex-1' : 'shrink-0'">
             <pre
-              class="h-12 rounded-lg bg-gray-50 px-3 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-gray-600"
+              class="h-10 rounded-lg bg-gray-50 px-3 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-gray-600"
               :class="isExpanded ? 'min-h-0 flex-1 overflow-y-auto' : 'line-clamp-1 overflow-hidden'"
               v-html="state.detail"
             />

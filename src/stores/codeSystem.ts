@@ -41,6 +41,7 @@ export const select4Text = (...option: (string[] | boolean)[]): Option[] => {
 }
 
 export const OPTS_USE = select4Text(['사용', 'Y'], ['미사용', 'N'])
+export const OPTS_Y_N = select4Text(['Y', 'Y'], ['N', 'N'])
 
 export const codeSystem = defineStore(
   'code-system',

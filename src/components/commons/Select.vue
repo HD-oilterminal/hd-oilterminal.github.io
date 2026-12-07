@@ -29,6 +29,7 @@ const props = withDefaults(
     disabled?: boolean
     class?: string
     noCloseFocus?: boolean
+    breadth?: boolean
   }>(),
   {
     modelValue: undefined,
@@ -86,10 +87,10 @@ const onUpdate = (v: string) => {
 </script>
 
 <template>
-  <div class="field-wrapper flex w-fit">
+  <div class="field-wrapper flex" :class="[breadth ? 'w-full' : 'w-fit']">
     <label
       ref="root"
-      class="field field-select relative flex items-center gap-1.5"
+      class="field field-select relative flex w-full items-center gap-1.5"
       :class="{ 'cursor-default': disabled, required }"
       :data-name="label"
       :data-selected="modelValue"
@@ -108,7 +109,7 @@ const onUpdate = (v: string) => {
       >
         <SelectTrigger
           :class="[
-            'h-control-md inline-flex items-center justify-between gap-2 rounded-md border border-gray-300 bg-white pr-1 pl-2 focus:ring-2 focus:ring-blue-500 focus:outline-none disabled:cursor-default disabled:bg-gray-200 disabled:opacity-75',
+            'h-control-md inline-flex grow items-center justify-between gap-2 rounded-md border border-gray-300 bg-white pr-1 pl-2 focus:ring-2 focus:ring-blue-500 focus:outline-none disabled:cursor-default disabled:bg-gray-200 disabled:opacity-75',
             required ? 'bg-[#fff9f0]!' : '',
             selectedLabel ? 'text-gray-900' : 'text-gray-400',
             $props.class

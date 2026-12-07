@@ -11,6 +11,7 @@ export interface MdiTab {
 export const mdiSystem = defineStore('mdi-system', () => {
   const tabs = ref<MdiTab[]>([])
   const activeTabId = ref('')
+  const homeTick = ref(0)
 
   const isOpen = (id: string) => tabs.value.some(t => t.id === id)
 
@@ -41,5 +42,5 @@ export const mdiSystem = defineStore('mdi-system', () => {
     activeTabId.value = id
   }
 
-  return { tabs, activeTabId, isOpen, open, close, activate }
+  return { tabs, activeTabId, homeTick, isOpen, open, close, activate }
 })

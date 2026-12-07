@@ -6,7 +6,7 @@ import Icon from '../../components/commons/Icon.vue'
 const props = withDefaults(
   defineProps<{
     modelValue?: string | number
-    type?: 'text' | 'number' | 'tel' | 'email' | 'password'
+    type?: 'text' | 'email' | 'password' | 'number' | 'tel' | 'biz-no'
     label?: string
     labelSize?: string
     placeholder?: string | string[]
@@ -39,7 +39,7 @@ const props = withDefaults(
 
 defineOptions({ inheritAttrs: false })
 
-const emit = defineEmits<{
+const emits = defineEmits<{
   'update:modelValue': [value?: string | number]
   iconClick: []
 }>()
@@ -50,6 +50,8 @@ const hasIconClick = computed(() => !!instance?.vnode.props?.onIconClick)
 const input = ref<HTMLInputElement>()
 const isNumber = computed(() => props.type === 'number')
 const isTel = computed(() => props.type === 'tel')
+const isBizNo = computed(() => props.type === 'biz-no')
+const isMasked = computed(() => isTel.value || isBizNo.value)
 
 const formatPhone = (raw: string): string => {
   const digits = raw.replace(/\D/g, '').slice(0, 11)
@@ -71,7 +73,16 @@ const formatPhone = (raw: string): string => {
   return `${area}-${middle}-${last}`
 }
 
-function formatRaw(raw: string): string {
+const formatBizNo = (raw: string): string => {
+  const digits = raw.replace(/\D/g, '').slice(0, 10)
+
+  if (digits.length <= 3) return digits
+  if (digits.length <= 5) return `${digits.slice(0, 3)}-${digits.slice(3)}`
+
+  return `${digits.slice(0, 3)}-${digits.slice(3, 5)}-${digits.slice(5)}`
+}
+
+function formatNumber(raw: string): string {
   const isNegative = raw.startsWith('-')
   let cleanString = raw.replace(/[^0-9.]/g, '')
 
@@ -98,11 +109,11 @@ const digit2Number = (digit?: string) => {
 }
 
 onMounted(() => {
-  if (isTel.value) {
+  if (isMasked.value) {
     const target = input.value!
 
     if (props.modelValue) {
-      target.value = formatPhone(String(props.modelValue))
+      target.value = isBizNo.value ? formatBizNo(String(props.modelValue)) : formatPhone(String(props.modelValue))
     }
 
     target.addEventListener('keydown', e => {
@@ -122,7 +133,7 @@ onMounted(() => {
       const originalCursor = target.selectionStart ?? 0
       const digitsBeforeCursor = originalValue.slice(0, originalCursor).replace(/\D/g, '').length
 
-      const formatted = formatPhone(originalValue)
+      const formatted = isBizNo.value ? formatBizNo(originalValue) : formatPhone(originalValue)
       target.value = formatted
 
       let newCursor = 0
@@ -134,89 +145,92 @@ onMounted(() => {
       }
       target.setSelectionRange(newCursor, newCursor)
 
-      emit('update:modelValue', formatted)
+      emits('update:modelValue', formatted)
     })
 
     target.addEventListener('focus', () => input.value?.select())
     return
   }
 
-  if (!isNumber.value) return
-  const target = input.value!
+  if (isNumber.value) {
+    const target = input.value!
 
-  if (props.modelValue || 0 === props.modelValue) {
-    target.value = formatRaw(props.modelValue + '')
+    if (props.modelValue || 0 === props.modelValue) {
+      target.value = formatNumber(props.modelValue + '')
+    }
+
+    target.addEventListener('keydown', e => {
+      const start = target.selectionStart ?? 0
+      const end = target.selectionEnd
+
+      if (start === end) {
+        if (e.key === 'Backspace' && target.value[start - 1] === ',') {
+          target.setSelectionRange(start - 1, start - 1)
+        } else if (e.key === 'Delete' && target.value[start] === ',') {
+          target.setSelectionRange(start + 1, start + 1)
+        }
+      }
+    })
+
+    target.addEventListener('input', () => {
+      const originalValue = target.value
+      const originalCursor = target.selectionStart ?? 0
+      const isNeg = originalValue.startsWith('-')
+      const leftText = originalValue.slice(0, originalCursor)
+      const validCharsBeforeCursor = leftText.replace(/[^0-9.-]/g, '').length
+
+      let cleanString = originalValue.replace(/[^0-9.]/g, '')
+
+      const parts = cleanString.split('.')
+      if (parts.length > 2) {
+        cleanString = parts[0] + '.' + parts.slice(1).join('')
+      }
+
+      let formattedValue: string
+      if (cleanString.includes('.')) {
+        const [intPart, decPart] = cleanString.split('.')
+        formattedValue = `${intPart ? Number(intPart).toLocaleString('ko-KR') : ''}.${decPart}`
+      } else {
+        formattedValue = cleanString ? Number(cleanString).toLocaleString('ko-KR') : ''
+      }
+
+      if (isNeg) formattedValue = '-' + formattedValue
+
+      target.value = formattedValue
+
+      let newCursor = 0
+      let validCharCount = 0
+
+      for (let i = 0; i < formattedValue.length; i++) {
+        if (validCharCount === validCharsBeforeCursor) break
+        if (
+          (formattedValue.charAt(i) >= '0' && formattedValue.charAt(i) <= '9') ||
+          formattedValue[i] === '.' ||
+          formattedValue[i] === '-'
+        ) {
+          validCharCount++
+        }
+        newCursor = i + 1
+      }
+
+      target.setSelectionRange(newCursor, newCursor)
+      emits('update:modelValue', digit2Number(formattedValue))
+    })
+
+    target.addEventListener('focus', () => input.value?.select())
   }
-
-  target.addEventListener('keydown', e => {
-    const start = target.selectionStart ?? 0
-    const end = target.selectionEnd
-
-    if (start === end) {
-      if (e.key === 'Backspace' && target.value[start - 1] === ',') {
-        target.setSelectionRange(start - 1, start - 1)
-      } else if (e.key === 'Delete' && target.value[start] === ',') {
-        target.setSelectionRange(start + 1, start + 1)
-      }
-    }
-  })
-
-  target.addEventListener('input', () => {
-    const originalValue = target.value
-    const originalCursor = target.selectionStart ?? 0
-    const isNeg = originalValue.startsWith('-')
-    const leftText = originalValue.slice(0, originalCursor)
-    const validCharsBeforeCursor = leftText.replace(/[^0-9.-]/g, '').length
-
-    let cleanString = originalValue.replace(/[^0-9.]/g, '')
-
-    const parts = cleanString.split('.')
-    if (parts.length > 2) {
-      cleanString = parts[0] + '.' + parts.slice(1).join('')
-    }
-
-    let formattedValue: string
-    if (cleanString.includes('.')) {
-      const [intPart, decPart] = cleanString.split('.')
-      formattedValue = `${intPart ? Number(intPart).toLocaleString('ko-KR') : ''}.${decPart}`
-    } else {
-      formattedValue = cleanString ? Number(cleanString).toLocaleString('ko-KR') : ''
-    }
-
-    if (isNeg) formattedValue = '-' + formattedValue
-
-    target.value = formattedValue
-
-    let newCursor = 0
-    let validCharCount = 0
-
-    for (let i = 0; i < formattedValue.length; i++) {
-      if (validCharCount === validCharsBeforeCursor) break
-      if (
-        (formattedValue.charAt(i) >= '0' && formattedValue.charAt(i) <= '9') ||
-        formattedValue[i] === '.' ||
-        formattedValue[i] === '-'
-      ) {
-        validCharCount++
-      }
-      newCursor = i + 1
-    }
-
-    target.setSelectionRange(newCursor, newCursor)
-    emit('update:modelValue', digit2Number(formattedValue))
-  })
-
-  target.addEventListener('focus', () => input.value?.select())
 })
 
 watch(
   () => props.modelValue,
   newVal => {
     if (!input.value || document.activeElement === input.value) return
-    if (isTel.value) {
+    if (isBizNo.value) {
+      input.value.value = newVal ? formatBizNo(String(newVal)) : ''
+    } else if (isTel.value) {
       input.value.value = newVal ? formatPhone(String(newVal)) : ''
     } else if (isNumber.value) {
-      input.value.value = newVal || newVal === 0 ? formatRaw(newVal + '') : ''
+      input.value.value = newVal || newVal === 0 ? formatNumber(newVal + '') : ''
     }
   }
 )
@@ -226,11 +240,10 @@ const iconAction = (e: Event) => {
     e instanceof MouseEvent ||
     (e instanceof KeyboardEvent && (((e.metaKey || e.ctrlKey) && e.key === 'Enter') || e.key === 'F2'))
   ) {
-    if (props.linking) popupLinking(e)
-
     input.value?.focus()
+    emits('iconClick')
 
-    emit('iconClick')
+    if (props.linking) popupLinking(e)
   }
 }
 
@@ -247,7 +260,7 @@ const popupLinking = (e: Event) => {
     e.preventDefault()
     e.stopPropagation()
     document.documentElement.dataset.popupKeyword = (element as HTMLInputElement).value
-    setTimeout(() => delete document.documentElement.dataset.popupKeyword, 5000)
+    setTimeout(() => delete document.documentElement.dataset.popupKeyword, 1000)
   }
 }
 
@@ -288,7 +301,7 @@ defineExpose({ input })
       >
         <span v-if="prefix" class="shrink-0 text-sm font-bold text-gray-400">{{ prefix }}</span>
         <input
-          v-if="!isNumber && !isTel"
+          v-if="!isNumber && !isMasked"
           v-bind="$attrs"
           ref="input"
           :type="type"
@@ -297,14 +310,14 @@ defineExpose({ input })
           :readonly="readonly"
           :value="modelValue as string"
           :class="`w-full shrink grow bg-transparent outline-none disabled:cursor-default disabled:text-gray-800 ${props.inputClass}`"
-          @input="emit('update:modelValue', ($event.target as HTMLInputElement).value)"
+          @input="emits('update:modelValue', ($event.target as HTMLInputElement).value)"
         />
         <input
-          v-else-if="isTel"
+          v-else-if="isMasked"
           v-bind="$attrs"
           ref="input"
           type="text"
-          inputmode="tel"
+          :inputmode="isTel ? 'tel' : 'numeric'"
           :placeholder="Array.isArray(placeholder) ? placeholder.join(', ') : placeholder"
           :disabled="disabled"
           :readonly="readonly"
