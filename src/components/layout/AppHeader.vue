@@ -25,7 +25,9 @@ onMounted(() => {
       const elapsed = SESSION_TIMEOUT - Math.floor((Date.now() - window._session_time) / 1000)
       if (elapsed < 0) {
         sessionTime.value = '-'
-        return alert(t('자동 로그아웃 되었습니다.'), { title: '사용시간 만료' })
+        return alert(t('자동 로그아웃 되었습니다.')).then(() => {
+          location.href = '/'
+        })
       }
 
       const hrs = Math.floor(elapsed / 3600)

@@ -60,7 +60,7 @@ const root = ref<HTMLLabelElement>()
 
 const items = computed<Option[]>(() =>
   props.optionAll
-    ? [{ label: t(props.optionAll === true ? '전체' : props.optionAll), value: '' }, ...props.options]
+    ? [{ label: t(props.optionAll === true ? SELECT_REQUIRED_LABEL : props.optionAll), value: '' }, ...props.options]
     : props.options
 )
 

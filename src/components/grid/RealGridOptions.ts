@@ -233,7 +233,11 @@ const generate = (
   grid.setColumns(columnsAdapter(dataColumns, props.editable))
   const hasEditor = Object.values(dataColumns).some(column => column.editor)
   grid.setEditOptions({ editable: props.editable || hasEditor, checkable: true, commitByCell: true, enterToNextCell: false })
-  grid.setCheckBar({ visible: !!props.checkable, showAll: props.checkable !== 'headless' })
+  grid.setCheckBar({
+    visible: !!props.checkable,
+    showAll: props.checkable !== 'headless' && props.checkable !== 'radio',
+    exclusive: props.checkable === 'radio'
+  })
   grid.setDisplayOptions({
     showTooltip: true,
     tooltipEllipsisOnly: true,

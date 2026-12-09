@@ -49,8 +49,9 @@ export interface GridProps {
   height?: string
   /**
    * 'tree-group': 분기점의 체크에 따라 직계 자식 `checked=false, disabled`
+   * 'radio': 한 행만 선택(라디오 버튼)
    */
-  checkable?: boolean | 'tree-group' | 'headless'
+  checkable?: boolean | 'tree-group' | 'headless' | 'radio'
   editable?: boolean
   groupable?: boolean
   /**
