@@ -21,6 +21,24 @@ const model = defineModel<string>()
 const el = ref<HTMLElement>()
 let quill: Quill
 
+class StickyTableAlign extends TableAlign {
+  override update() {
+    const box = this.alignBox
+    const base = box?.offsetParent
+    const wrapper = this.tableWrapperBlot?.domNode
+    if (!box || !base || !this.tableBlot || !wrapper) return
+    if (this.tableBlot.full || this.tableBlot.domNode.offsetWidth >= this.quill.root.offsetWidth) return this.hide()
+
+    const origin = base.getBoundingClientRect()
+    const rect = wrapper.getBoundingClientRect()
+    const above = rect.top - origin.top - box.offsetHeight - 16
+    const top = Math.min(Math.max(above, 4), rect.bottom - origin.top - box.offsetHeight)
+    const left = rect.left - origin.left + (rect.width - box.offsetWidth) / 2
+
+    Object.assign(box.style, { left: `${left}px`, top: `${top}px` })
+  }
+}
+
 onMounted(() => {
   Quill.register({ [`modules/${TableUp.moduleName}`]: TableUp }, true)
 
@@ -40,7 +58,7 @@ onMounted(() => {
         fullSwitch: false,
         modules: [
           { module: TableVirtualScrollbar },
-          { module: TableAlign },
+          { module: StickyTableAlign },
           { module: TableResizeLine },
           { module: TableResizeScale },
           { module: TableSelection },

@@ -144,6 +144,13 @@ const onKeydown = (e: KeyboardEvent) => {
         class="flex h-[24px] shrink grow items-center rounded-md border border-gray-300 bg-white px-2 ring-blue-500 focus-within:ring-2 in-[.layer-popup]:max-w-full"
         :class="[disabled || readonly ? 'cursor-not-allowed bg-gray-200! opacity-75' : '', required ? 'bg-[#fff9f0]!' : '']"
       >
+        <input
+          ref="yearInput"
+          type="text"
+          inputmode="numeric"
+          :disabled="disabled || readonly"
+          class="w-9 rounded pr-1 text-center tabular-nums outline-none disabled:cursor-not-allowed"
+        />
         <svg
           width="14"
           height="14"
@@ -163,13 +170,6 @@ const onKeydown = (e: KeyboardEvent) => {
           <line x1="8" x2="8" y1="2" y2="6" />
           <line x1="3" x2="21" y1="10" y2="10" />
         </svg>
-        <input
-          ref="yearInput"
-          type="text"
-          inputmode="numeric"
-          :disabled="disabled || readonly"
-          class="w-10 rounded px-1 text-center tabular-nums outline-none disabled:cursor-not-allowed"
-        />
       </div>
 
       <div

@@ -53,3 +53,11 @@ export const paginate = (list: any[], page = 1, pageSize = 10, start = (page - 1
   totalCount: list.length,
   total_page: Math.floor(list.length / pageSize) + 1
 })
+
+export const cellphone = (value?: string) => {
+  const digits = String(value ?? '').replace(/\D/g, '')
+  if (digits.length < 9) return digits
+
+  const area = digits.startsWith('02') ? 2 : 3
+  return `${digits.slice(0, area)}-${digits.slice(area, -4)}-${digits.slice(-4)}`
+}

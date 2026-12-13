@@ -21,13 +21,15 @@ onMounted(() => {
   ;(() => {
     window._session_time = Date.now()
 
-    setTimeout(function tick() {
+    function update() {
       const elapsed = SESSION_TIMEOUT - Math.floor((Date.now() - window._session_time) / 1000)
       if (elapsed < 0) {
         sessionTime.value = '-'
-        return alert(t('자동 로그아웃 되었습니다.')).then(() => {
+        alert(t('자동 로그아웃 되었습니다.')).then(() => {
           location.href = '/'
         })
+
+        return false
       }
 
       const hrs = Math.floor(elapsed / 3600)
@@ -35,8 +37,16 @@ onMounted(() => {
       const sec = String(Math.round(elapsed % 60)).padStart(2, '0')
       sessionTime.value = `${hrs}:${min}:${sec}`.replace(/^[0:]*/, '')
 
-      setTimeout(tick, 1000)
+      return true
+    }
+
+    setTimeout(function tick() {
+      if (update()) setTimeout(tick, 1000)
     }, 1000)
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') update()
+    })
   })()
 })
 </script>

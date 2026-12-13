@@ -375,31 +375,12 @@ const onKeydown = (e: KeyboardEvent) => {
             class="h-control-md inline-flex items-center rounded-md border border-gray-300 px-2 focus-within:ring-2 focus-within:ring-blue-500"
             :class="[disabled || readonly ? 'cursor-default bg-gray-200! opacity-75' : '', required ? 'bg-[#fff9f0]!' : '']"
           >
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              color="#ccc"
-              class="cursor-pointer"
-              @mousedown.prevent
-              @click="!disabled && !readonly && toggleOpen()"
-            >
-              <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
-              <line x1="16" x2="16" y1="2" y2="6" />
-              <line x1="8" x2="8" y1="2" y2="6" />
-              <line x1="3" x2="21" y1="10" y2="10" />
-            </svg>
             <input
               ref="yearInput"
               type="text"
               inputmode="numeric"
               :disabled="disabled || readonly"
-              class="w-11 rounded px-1 text-center tabular-nums outline-none"
+              class="w-9 rounded pr-1 text-center tabular-nums outline-none"
             />
             <span class="-mx-1.5 text-gray-500 select-none">-</span>
             <input
@@ -433,6 +414,25 @@ const onKeydown = (e: KeyboardEvent) => {
               :disabled="disabled || readonly"
               class="w-7 rounded px-1 text-center tabular-nums outline-none"
             />
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              color="#ccc"
+              class="cursor-pointer"
+              @mousedown.prevent
+              @click="!disabled && !readonly && toggleOpen()"
+            >
+              <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+              <line x1="16" x2="16" y1="2" y2="6" />
+              <line x1="8" x2="8" y1="2" y2="6" />
+              <line x1="3" x2="21" y1="10" y2="10" />
+            </svg>
           </div>
 
           <div v-if="isOpen" class="absolute top-full left-0 z-50 rounded-md border border-gray-200 bg-white shadow-lg">

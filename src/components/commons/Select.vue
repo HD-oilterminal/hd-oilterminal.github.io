@@ -109,13 +109,23 @@ const onUpdate = (v: string) => {
       >
         <SelectTrigger
           :class="[
-            'h-control-md inline-flex grow items-center justify-between gap-2 rounded-md border border-gray-300 bg-white pr-1 pl-2 focus:ring-2 focus:ring-blue-500 focus:outline-none disabled:cursor-default disabled:bg-gray-200 disabled:opacity-75',
+            'h-control-md inline-flex grow items-center justify-between gap-2 rounded-md border border-gray-300 bg-white pr-1 pl-2 focus:ring-2 focus:ring-blue-500 focus:outline-none disabled:cursor-default disabled:bg-gray-200! disabled:text-gray-500 disabled:opacity-75',
             required ? 'bg-[#fff9f0]!' : '',
             selectedLabel ? 'text-gray-900' : 'text-gray-400',
             $props.class
           ]"
         >
-          <SelectValue class="mr-2 overflow-hidden text-ellipsis whitespace-nowrap">{{ selectedLabel }}</SelectValue>
+          <span class="mr-2 grid min-w-0 text-left">
+            <SelectValue class="overflow-hidden text-ellipsis whitespace-nowrap">{{ selectedLabel }}</SelectValue>
+            <span
+              v-for="option in items"
+              :key="option.value"
+              aria-hidden="true"
+              class="invisible h-0 overflow-hidden whitespace-nowrap"
+            >
+              {{ option.label }}
+            </span>
+          </span>
           <icon-arrow-down />
         </SelectTrigger>
         <SelectPortal>

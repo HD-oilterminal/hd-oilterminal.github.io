@@ -232,33 +232,27 @@ function useSegments(key: 'start' | 'end', initial: string) {
 const startSeg = useSegments('start', props.start)
 const endSeg = useSegments('end', props.end)
 
-const sameDay = (a?: DateValue, b?: DateValue) => (!a && !b) || (!!a && !!b && a.compare(b) === 0)
+// 달력에서 고른 값. '지정' 버튼을 눌러야 실제 값으로 반영
+const draft = shallowRef<DateRange>(internalValue.value)
+watch(internalValue, v => (draft.value = v))
 
-// 달력에 전달하는 값. reka 는 종료만 있는 범위를 시작만 있는 것으로 정규화해 되돌리므로, 시작이 없으면 빈 범위로 전달
-const calendarValue = computed<DateRange>(() =>
-  internalValue.value.start ? internalValue.value : { start: undefined, end: undefined }
-)
+const isRange = computed(() => !!draft.value.start && !!draft.value.end && draft.value.start.compare(draft.value.end) <= 0)
+const calendarValue = computed<DateRange>(() => (isRange.value ? draft.value : { start: undefined, end: undefined }))
+const isPicked = (day: DateValue) => !isRange.value && [draft.value.start, draft.value.end].some(d => d && d.compare(day) === 0)
 
-const onUpdate = (value: DateRange) => {
-  let s = value?.start
-  let e = value?.end
-  // 우리가 전달한 값이 그대로 되돌아온 echo 는 무시
-  if (sameDay(s, calendarValue.value.start) && sameDay(e, calendarValue.value.end)) return
-  // 종료만 입력된 상태에서 달력 클릭 → 클릭한 날을 시작으로 범위 완성
-  const cur = internalValue.value
-  if (s && !e && !cur.start && cur.end) {
-    e = cur.end
-    if (s.compare(e) > 0) [s, e] = [e, s]
-  }
+// 왼쪽 달력은 start, 오른쪽 달력은 end 만 변경
+const pick = (key: 'start' | 'end', day: DateValue) => {
+  draft.value = { ...draft.value, [key]: day }
+}
+
+const apply = () => {
+  const { start: s, end: e } = draft.value
   startSeg.setDate(s)
   endSeg.setDate(e)
   internalValue.value = { start: s, end: e }
-  if (s) startView.value = s
-  if (e) endView.value = e
   emit('update:start', s ? dateString(s) : '')
   emit('update:end', e ? dateString(e) : '')
-  // 시작·종료가 모두 선택되면 닫고, 시작만 선택된 상태면 종료 선택을 위해 열어 둠
-  if (s && e) isOpen.value = false
+  isOpen.value = false
 }
 
 const onFocusOut = (e: FocusEvent) => {
@@ -296,8 +290,10 @@ watch(
     let openedWith = ''
     return (open, was) => {
       const current = `${props.start}|${props.end}`
-      if (open) openedWith = current
-      else if (was && current !== openedWith) {
+      if (open) {
+        openedWith = current
+        draft.value = internalValue.value
+      } else if (was && current !== openedWith) {
         startSeg.yearInput.value?.closest<HTMLFormElement>('form.search')?.requestSubmit()
       }
     }
@@ -320,8 +316,8 @@ const shiftView = (key: 'start' | 'end', delta: -1 | 1) => {
   const { year, month } = heads.value[key]
   views[key].value = new CalendarDate(year, month, 1).add({ months: delta })
 }
-const goToday = () => {
-  startView.value = endView.value = today(getLocalTimeZone())
+const goToday = (key: 'start' | 'end') => {
+  views[key].value = today(getLocalTimeZone())
 }
 
 const shiftValue = (delta: -1 | 1) => {
@@ -424,32 +420,13 @@ const onKeydown = (e: KeyboardEvent) => {
               class="h-control-md inline-flex items-center rounded-md border border-gray-300 bg-white px-2 focus-within:ring-2 focus-within:ring-blue-500"
               :class="[disabled || readonly ? 'cursor-default bg-gray-200! opacity-75' : '', required ? 'bg-[#fff9f0]!' : '']"
             >
-              <svg
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                color="#ccc"
-                :class="disabled || readonly ? 'cursor-default' : 'cursor-pointer'"
-                @mousedown.prevent
-                @click="!disabled && !readonly && toggleOpen()"
-              >
-                <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
-                <line x1="16" x2="16" y1="2" y2="6" />
-                <line x1="8" x2="8" y1="2" y2="6" />
-                <line x1="3" x2="21" y1="10" y2="10" />
-              </svg>
               <input
                 :ref="startSeg.yearInput"
                 type="text"
                 inputmode="numeric"
                 data-type="date"
                 :disabled="disabled && readonly"
-                class="w-12 rounded text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
+                class="w-9 rounded text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
               />
               <span class="-mx-1.5 text-gray-500 select-none">-</span>
               <input
@@ -476,7 +453,7 @@ const onKeydown = (e: KeyboardEvent) => {
                 inputmode="numeric"
                 data-type="date"
                 :disabled="disabled || readonly"
-                class="w-12 rounded px-1 text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
+                class="w-10 rounded pr-1 text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
               />
               <span class="-mx-1.5 text-gray-500 select-none">-</span>
               <input
@@ -496,6 +473,25 @@ const onKeydown = (e: KeyboardEvent) => {
                 :disabled="disabled || readonly"
                 class="w-7 text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
               />
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                color="#ccc"
+                :class="disabled || readonly ? 'cursor-default' : 'cursor-pointer'"
+                @mousedown.prevent
+                @click="!disabled && !readonly && toggleOpen()"
+              >
+                <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+                <line x1="16" x2="16" y1="2" y2="6" />
+                <line x1="8" x2="8" y1="2" y2="6" />
+                <line x1="3" x2="21" y1="10" y2="10" />
+              </svg>
             </div>
             <button
               v-if="!noButton"
@@ -535,7 +531,7 @@ const onKeydown = (e: KeyboardEvent) => {
                 :placeholder="heads[side]"
                 :disabled="disabled || readonly"
                 :locale="locale"
-                @update:model-value="onUpdate"
+                readonly
                 @pointerdown="navs[side].onPointerDown"
                 @pointerup="navs[side].onPointerUp"
                 @pointercancel="navs[side].onPointerCancel"
@@ -623,6 +619,8 @@ const onKeydown = (e: KeyboardEvent) => {
                           :month="month.value"
                           tabindex="-1"
                           class="inline-flex h-6 w-6 items-center justify-center rounded transition-colors hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none data-disabled:pointer-events-none data-disabled:opacity-75 data-highlighted:rounded-none data-highlighted:bg-blue-100 data-outside-view:bg-transparent! data-outside-view:text-gray-300! data-selected:rounded-none data-selected:bg-blue-100 data-selection-end:rounded-r-md data-selection-end:bg-blue-600 data-selection-end:text-white data-selection-start:rounded-l-md data-selection-start:bg-blue-600 data-selection-start:text-white data-today:font-semibold data-today:text-blue-600 data-selection-end:data-today:text-white data-selection-start:data-today:text-white"
+                          :class="{ 'rounded-md bg-blue-600 text-white!': isPicked(day) }"
+                          @click="pick(side, day)"
                         />
                       </RangeCalendarCell>
                     </RangeCalendarGridRow>
@@ -631,12 +629,28 @@ const onKeydown = (e: KeyboardEvent) => {
               </RangeCalendarRoot>
             </div>
 
-            <div class="flex justify-center border-t border-gray-100">
+            <div class="flex items-center justify-around border-t border-gray-100">
               <button
                 type="button"
                 tabindex="-1"
                 class="rounded-md px-3 py-1 font-medium text-blue-600 hover:bg-blue-50"
-                @click="goToday"
+                @click="goToday('start')"
+              >
+                Today
+              </button>
+              <button
+                type="button"
+                tabindex="-1"
+                class="rounded-md px-3 py-1 font-medium text-blue-600 hover:bg-blue-50"
+                @click="apply"
+              >
+                지정
+              </button>
+              <button
+                type="button"
+                tabindex="-1"
+                class="rounded-md px-3 py-1 font-medium text-blue-600 hover:bg-blue-50"
+                @click="goToday('end')"
               >
                 Today
               </button>
