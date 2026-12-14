@@ -2,42 +2,22 @@ import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import type { Locale } from 'vue-i18n'
 
-import type { Code, Codes, Option } from '../types/core'
+import type { Code, Codes, Option, OptionArray } from '../types/core'
 
 export const SELECT_REQUIRED_LABEL = '<선택>'
 export const SELECT_REQUIRED = { value: '', label: SELECT_REQUIRED_LABEL }
 
 let codes = ref<Codes>({})
 
-export const select4Code = (
-  code: string,
-  tops?: boolean | string | Option | Option[],
-  condition?: (code: Code) => boolean
-): Option[] => {
+export const select4Code = (code: string, condition?: (code: Code) => boolean): Option[] => {
   let list = codes.value[code] ?? []
-  if (condition) {
-    list = list.filter(condition)
-  }
+  if (condition) list = list.filter(condition)
 
-  return [
-    ...(tops === true
-      ? [SELECT_REQUIRED]
-      : typeof tops === 'string'
-        ? [{ value: '', label: tops }]
-        : tops
-          ? [tops].flat()
-          : []),
-    ...list.map((i: any) => ({ value: i.key, label: i.name }))
-  ]
+  return list.map((i: any) => ({ value: i.key, label: i.name }))
 }
 
-export const select4Text = (...option: (string[] | boolean)[]): Option[] => {
-  return option.reduce((a, b) => {
-    if (typeof b === 'boolean') b && a.push(SELECT_REQUIRED)
-    else a.push({ label: b[0], value: b[1] })
-
-    return a
-  }, [] as Option[])
+export const select4Text = (...options: OptionArray[]): Option[] => {
+  return options.map(i => ({ label: i[0], value: i[1] }))
 }
 
 export const OPTS_USE = select4Text(['사용', 'Y'], ['미사용', 'N'])

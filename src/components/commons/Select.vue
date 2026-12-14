@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="M extends boolean = false">
 import {
   SelectContent,
   SelectItem,
@@ -20,13 +20,14 @@ import IconArrowDown from './IconArrowDown.vue'
 
 const props = withDefaults(
   defineProps<{
-    modelValue?: string | number
+    modelValue?: M extends true ? (string | number)[] : string | number
     label?: string
     labelSize?: string
     options?: Option[]
     optionAll?: boolean | string
     required?: boolean
     disabled?: boolean
+    multiple?: M & boolean
     class?: string
     noCloseFocus?: boolean
     breadth?: boolean
@@ -38,6 +39,7 @@ const props = withDefaults(
     required: false,
     options: () => [],
     optionAll: false,
+    multiple: undefined,
     class: '',
     noCloseFocus: false
   }
@@ -46,8 +48,8 @@ const props = withDefaults(
 defineOptions({ inheritAttrs: false })
 
 const emit = defineEmits<{
-  'update:modelValue': [value: string]
-  change: [value: string]
+  'update:modelValue': [value: M extends true ? string[] : string]
+  change: [value: M extends true ? string[] : string]
 }>()
 
 const { t } = useI18n()
@@ -64,23 +66,68 @@ const items = computed<Option[]>(() =>
     : props.options
 )
 
-const selectedLabel = computed(() => items.value.find(o => String(o.value) === String(props.modelValue ?? ''))?.label ?? '')
+const isAll = computed(() => {
+  const value = props.modelValue
+  return (
+    Array.isArray(value) &&
+    items.value.some(o => o.value === '') &&
+    (value.some(v => String(v) === '') ||
+      items.value.every(o => o.value === '' || value.some(v => String(v) === String(o.value))))
+  )
+})
+
+const selectedLabel = computed(() =>
+  Array.isArray(props.modelValue) && !isAll.value
+    ? items.value
+        .filter(o => (props.modelValue as (string | number)[]).some(v => String(v) === String(o.value)))
+        .map(o => o.label)
+        .join(', ')
+    : (items.value.find(o => String(o.value) === (isAll.value ? '' : String(props.modelValue ?? '')))?.label ?? '')
+)
+
+const internalValue = computed(() =>
+  isAll.value
+    ? items.value.map(o => toInternal(String(o.value)))
+    : Array.isArray(props.modelValue)
+      ? props.modelValue.map(v => toInternal(String(v)))
+      : props.modelValue !== undefined
+        ? toInternal(String(props.modelValue))
+        : undefined
+)
 
 watch(
   () => [props.modelValue, items.value] as const,
   ([value, options]) => {
-    if ((value === undefined || value === null || value === '') && options.length) {
-      emit('update:modelValue', String(options[0].value))
+    if (Array.isArray(value)) {
+      const all = options.filter(o => o.value !== '').map(o => String(o.value))
+      if (all.length && (value.some(v => String(v) === '') || (!value.length && all.length < options.length))) {
+        emit('update:modelValue', all as never)
+      }
+      return
+    }
+    if (!props.multiple && (value === undefined || value === null || value === '') && options.length) {
+      emit('update:modelValue', String(options[0].value) as never)
     }
   },
   { immediate: true }
 )
 
-const onUpdate = (v: string) => {
+const onUpdate = (v: string | string[]) => {
+  if (Array.isArray(v)) {
+    let vals = v.map(toExternal)
+    if (items.value.some(o => o.value === '')) {
+      vals = isAll.value === vals.includes('') ? vals.filter(o => o !== '') : []
+      if (!vals.length) vals = items.value.filter(o => o.value !== '').map(o => String(o.value))
+    }
+    emit('update:modelValue', vals as never)
+    emit('change', vals as never)
+    root.value?.dispatchEvent(new Event('change', { bubbles: true }))
+    return
+  }
   const val = toExternal(v)
-  emit('update:modelValue', val)
+  emit('update:modelValue', val as never)
   if (val !== String(props.modelValue ?? '')) {
-    emit('change', val)
+    emit('change', val as never)
     root.value?.dispatchEvent(new Event('change', { bubbles: true }))
   }
 }
@@ -102,11 +149,7 @@ const onUpdate = (v: string) => {
       >
         {{ label }}
       </i>
-      <SelectRoot
-        :model-value="modelValue !== undefined ? toInternal(String(modelValue)) : undefined"
-        :disabled="disabled"
-        @update:model-value="onUpdate"
-      >
+      <SelectRoot :model-value="internalValue" :multiple="multiple" :disabled="disabled" @update:model-value="onUpdate">
         <SelectTrigger
           :class="[
             'h-control-md inline-flex grow items-center justify-between gap-2 rounded-md border border-gray-300 bg-white pr-1 pl-2 focus:ring-2 focus:ring-blue-500 focus:outline-none disabled:cursor-default disabled:bg-gray-200! disabled:text-gray-500 disabled:opacity-75',

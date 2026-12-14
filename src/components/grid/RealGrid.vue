@@ -20,10 +20,10 @@ const props = withDefaults(defineProps<GridProps>(), {
 
 const emit = defineEmits<{
   rowSelected: [data: RowObject, row: number, column: string]
-  cellClicked: [data: ClickData, grid: GridBase]
-  rowClicked: [row: RowObject, data: ClickData, grid: GridBase]
-  cellDblclicked: [data: ClickData, grid: GridBase]
-  rowDblclicked: [row: RowObject, data: ClickData, grid: GridBase]
+  cellClicked: [cell: ClickData, grid: GridBase]
+  rowClicked: [row: RowObject, cell: ClickData, grid: GridBase]
+  cellDblclicked: [cell: ClickData, grid: GridBase]
+  rowDblclicked: [row: RowObject, cell: ClickData, grid: GridBase]
   paging: [page: number]
   sizing: [size: number]
 }>()

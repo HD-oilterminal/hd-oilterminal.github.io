@@ -188,6 +188,10 @@ export interface Option {
   disabled?: boolean
 }
 
+type OptionLabel = string
+type OptionValue = string
+export type OptionArray = [OptionLabel, OptionValue]
+
 export interface TabItem extends Option {
   count?: number
 }

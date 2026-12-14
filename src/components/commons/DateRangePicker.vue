@@ -426,7 +426,7 @@ const onKeydown = (e: KeyboardEvent) => {
                 inputmode="numeric"
                 data-type="date"
                 :disabled="disabled && readonly"
-                class="w-9 rounded text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
+                class="mr-1 w-9 rounded text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
               />
               <span class="-mx-1.5 text-gray-500 select-none">-</span>
               <input
@@ -474,6 +474,7 @@ const onKeydown = (e: KeyboardEvent) => {
                 class="w-7 text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
               />
               <svg
+                v-if="!disabled"
                 width="14"
                 height="14"
                 viewBox="0 0 24 24"
