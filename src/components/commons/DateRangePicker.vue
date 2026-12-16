@@ -645,7 +645,7 @@ const onKeydown = (e: KeyboardEvent) => {
                 class="rounded-md px-3 py-1 font-medium text-blue-600 hover:bg-blue-50"
                 @click="apply"
               >
-                지정
+                확인
               </button>
               <button
                 type="button"

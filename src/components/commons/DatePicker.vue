@@ -331,7 +331,7 @@ const onKeydown = (e: KeyboardEvent) => {
               inputmode="numeric"
               data-type="date"
               :disabled="disabled || readonly"
-              class="w-9 rounded pr-1 text-center tabular-nums outline-none"
+              class="mr-1 w-9 rounded pr-1 text-center tabular-nums outline-none"
             />
             <span class="-mx-1.5 text-gray-500 select-none">-</span>
             <input

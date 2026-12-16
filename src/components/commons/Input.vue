@@ -13,7 +13,7 @@ const props = withDefaults(
     prefix?: string
     suffix?: string
     icon?: string
-    required?: boolean
+    required?: boolean | any
     disabled?: boolean
     readonly?: boolean
     class?: string
@@ -30,6 +30,7 @@ const props = withDefaults(
     placeholder: '',
     prefix: '',
     suffix: '',
+    required: false,
     icon: undefined,
     class: '',
     wrapClass: '',
@@ -221,20 +222,6 @@ onMounted(() => {
   }
 })
 
-watch(
-  () => props.modelValue,
-  newVal => {
-    if (!input.value || document.activeElement === input.value) return
-    if (isBizNo.value) {
-      input.value.value = newVal ? formatBizNo(String(newVal)) : ''
-    } else if (isTel.value) {
-      input.value.value = newVal ? formatPhone(String(newVal)) : ''
-    } else if (isNumber.value) {
-      input.value.value = newVal || newVal === 0 ? formatNumber(newVal + '') : ''
-    }
-  }
-)
-
 const iconAction = (e: Event) => {
   if (
     e instanceof MouseEvent ||
@@ -272,6 +259,29 @@ onUnmounted(() => {
   input.value?.removeEventListener('keydown', iconAction)
 })
 
+watch(
+  () => props.modelValue,
+  newVal => {
+    if (!input.value || document.activeElement === input.value) return
+    if (isBizNo.value) {
+      input.value.value = newVal ? formatBizNo(String(newVal)) : ''
+    } else if (isTel.value) {
+      input.value.value = newVal ? formatPhone(String(newVal)) : ''
+    } else if (isNumber.value) {
+      input.value.value = newVal || newVal === 0 ? formatNumber(newVal + '') : ''
+    }
+  }
+)
+
+watch(
+  () => props.required,
+  (next, prev) => {
+    if (typeof prev !== 'boolean') {
+      console.log('required', next, prev)
+    }
+  }
+)
+
 defineExpose({ input })
 </script>
 
@@ -281,6 +291,7 @@ defineExpose({ input })
       class="field field-input relative flex w-full items-center gap-1.5"
       :class="{ 'cursor-default': disabled, disabled, readonly, required, linking }"
       :data-name="label"
+      :data-required="required"
     >
       <i
         v-if="label"
@@ -294,7 +305,7 @@ defineExpose({ input })
         :class="[
           disabled ? 'cursor-default' : '',
           disabled || readonly ? 'bg-gray-200! opacity-75' : '',
-          required ? 'bg-[#fff9f0]!' : '',
+          required !== false ? 'bg-[#fff9f0]!' : '',
           prefix ? 'gap-0!' : '',
           $props.class
         ]"
@@ -352,7 +363,7 @@ defineExpose({ input })
             }
           "
         />
-        <span v-if="suffix" class="ml-0.5 shrink-0 text-sm font-bold text-gray-400" v-html="suffix"></span>
+        <span v-if="suffix" class="ml-0.5 shrink-0 text-sm font-bold tracking-normal text-gray-400" v-html="suffix"></span>
         <icon
           v-if="icon && !disabled"
           :name="icon"

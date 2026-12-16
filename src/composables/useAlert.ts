@@ -65,11 +65,11 @@ export const useAlert = () => {
 
       for (const field of form.querySelectorAll<HTMLElement>('.required, [required]:not([required=false])')) {
         const isSelect = field.hasAttribute('data-selected')
+        const definedRequiredValue = field.getAttribute('data-required')
         const control = field.querySelector<HTMLInputElement>('input:not([type=hidden]), textarea, select')
-        const value = isSelect ? field.getAttribute('data-selected') : control?.value
 
-        // if (field instanceof HTMLInputElement && field.disabled) continue
-        // if (control?.disabled) continue
+        let value = isSelect ? field.getAttribute('data-selected') : control?.value
+        if (definedRequiredValue && !/^true|false$/.test(definedRequiredValue)) value = definedRequiredValue
         if (value) continue
 
         const label =
