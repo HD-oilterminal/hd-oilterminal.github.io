@@ -28,6 +28,7 @@ const emit = defineEmits<{
   sizing: [size: number]
   itemChecked: [itemIndex: number, checked: boolean, grid: GridBase]
   itemAllChecked: [checked: boolean, grid: GridBase]
+  ready: [core: TreeView, data: LocalTreeDataProvider]
 }>()
 
 const { resolveColumns } = useRealGrid()
@@ -153,6 +154,8 @@ onMounted(() => {
       core.setFixedOptions({ colCount: 0 })
     }
   }
+
+  emit('ready', core, data)
 })
 
 onBeforeUnmount(() => {

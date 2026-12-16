@@ -26,6 +26,7 @@ const emit = defineEmits<{
   rowDblclicked: [row: RowObject, cell: ClickData, grid: GridBase]
   paging: [page: number]
   sizing: [size: number]
+  ready: [core: GridView, data: LocalDataProvider]
 }>()
 
 const { resolveColumns } = useRealGrid()
@@ -142,6 +143,8 @@ const mount = () => {
       core.setFixedOptions({ colCount: 0 })
     }
   }
+
+  emit('ready', core, data)
 }
 
 const unmount = () => {

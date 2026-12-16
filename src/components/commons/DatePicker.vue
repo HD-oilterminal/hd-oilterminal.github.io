@@ -281,12 +281,20 @@ const toggleOpen = () => {
   yearInput.value?.focus()
   isOpen.value = !isOpen.value
 }
-const onKeydown = (e: KeyboardEvent) => {
-  if (e.key === 'Escape' || e.key === 'Enter') {
+const onKeyup = (e: KeyboardEvent) => {
+  if (e.key === 'Escape' && isOpen.value) {
+    e.preventDefault()
+    e.stopPropagation()
+
     isOpen.value = false
     return
   }
-  // 방향키로 연/월/일 입력 세그먼트 간 이동
+
+  if (e.key === 'Enter') {
+    isOpen.value = e.metaKey || e.altKey
+    return
+  }
+
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     const segments = [yearInput.value, monthInput.value, dayInput.value]
     const idx = segments.indexOf(e.target as HTMLInputElement)
@@ -312,7 +320,7 @@ const onKeydown = (e: KeyboardEvent) => {
       >
         {{ label }}
       </i>
-      <div class="relative inline-block bg-white" @focusout="onFocusOut" @keydown="onKeydown">
+      <div class="relative inline-block bg-white" @focusout="onFocusOut" @keyup="onKeyup">
         <DatePickerRoot
           v-model:placeholder="placeholder as DateValue"
           :model-value="internalValue as DateValue"
