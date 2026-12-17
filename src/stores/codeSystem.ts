@@ -36,19 +36,23 @@ export const codeSystem = defineStore(
 
     const list = (code: string): Code[] => codes.value[code]
 
-    const getName = (code: string, detailCode: any, _locale: Locale = locale.value): any => {
+    const name = (code: string, detailCode: any, _locale: Locale = locale.value): any => {
       const found = list(code)?.find((c: Code) => c.key === detailCode)
       if (!found) return detailCode
 
       return _locale !== 'ko' ? (found.english ?? found.name) : found.name
     }
 
+    const keys = (code: string): string[] => list(code).map(c => c.key)
+
     return {
       all: codes,
       load,
       list,
       clear,
-      getName,
+      getName: name,
+      name,
+      keys,
       locale,
       toOptions: select4Code
     }

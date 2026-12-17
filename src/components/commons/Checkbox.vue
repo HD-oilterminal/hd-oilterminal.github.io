@@ -6,7 +6,7 @@ import { type Checked } from '../../types/core'
 
 const props = withDefaults(
   defineProps<{
-    modelValue?: Checked | any
+    modelValue?: Checked
     label?: string
     disabled?: boolean
     readonly?: boolean
@@ -19,12 +19,12 @@ const props = withDefaults(
   }
 )
 
-const emit = defineEmits<{
-  'update:modelValue': [value: boolean | 'indeterminate' | 'Y' | 'N']
-  change: [value: boolean | 'indeterminate' | 'Y' | 'N']
+const emits = defineEmits<{
+  'update:modelValue': [value: Checked]
+  change: [value: Checked]
 }>()
 
-const normalize = (v: boolean | 'indeterminate' | 'Y' | 'N') => {
+const normalize = (v: Checked) => {
   if (typeof props.modelValue === 'string') {
     return v === true || v === 'Y' ? 'Y' : 'N'
   }
@@ -34,15 +34,15 @@ const normalize = (v: boolean | 'indeterminate' | 'Y' | 'N') => {
 
 const root = ref<HTMLLabelElement>()
 
-const onUpdate = (value: boolean | 'indeterminate' | 'Y' | 'N') => {
-  emit('update:modelValue', normalize(value))
+const onUpdate = (value: Checked) => {
+  emits('update:modelValue', normalize(value))
 }
 
 watch(
   () => props.modelValue,
   (value, old) => {
     if (old !== undefined) {
-      emit('change', normalize(value))
+      emits('change', normalize(value))
       root.value?.dispatchEvent(new Event('change', { bubbles: true }))
     }
   },

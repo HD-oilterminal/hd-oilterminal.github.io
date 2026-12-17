@@ -52,7 +52,7 @@ const onKeydown = (e: KeyboardEvent) => {
         <div class="absolute inset-0 bg-black/40" @click="onConfirm()" />
 
         <div
-          class="relative z-10 flex max-h-[80vh] w-88 flex-col overflow-hidden rounded-2xl bg-white px-4 pt-6 pb-4 shadow-2xl"
+          class="relative z-10 flex max-h-[80vh] w-100 flex-col overflow-hidden rounded-2xl bg-white px-4 pt-6 pb-4 shadow-2xl"
           @click.stop
         >
           <div class="shrink-0">
@@ -90,12 +90,12 @@ const onKeydown = (e: KeyboardEvent) => {
             </button>
           </div>
 
-          <div class="mt-6 shrink-0">
+          <div class="mt-6 shrink-0 text-center">
             <Button
               ref="btnRef"
               :label="state.confirmLabel || $t('확인')"
               variant="primary"
-              class="w-full py-4"
+              class="w-[92%] py-4"
               @click="onConfirm(true)"
             />
           </div>

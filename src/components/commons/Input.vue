@@ -13,7 +13,8 @@ const props = withDefaults(
     prefix?: string
     suffix?: string
     icon?: string
-    required?: boolean | any
+    required?: boolean
+    requiredAs?: any
     disabled?: boolean
     readonly?: boolean
     class?: string
@@ -28,9 +29,9 @@ const props = withDefaults(
     labelSize: '',
     label: '',
     placeholder: '',
+    requiredAs: '',
     prefix: '',
     suffix: '',
-    required: false,
     icon: undefined,
     class: '',
     wrapClass: '',
@@ -53,6 +54,11 @@ const isNumber = computed(() => props.type === 'number')
 const isTel = computed(() => props.type === 'tel')
 const isBizNo = computed(() => props.type === 'biz-no')
 const isMasked = computed(() => isTel.value || isBizNo.value)
+const checkRequired = computed(() => {
+  if (Array.isArray(props.requiredAs)) return props.requiredAs.length > 0
+
+  return !!props.requiredAs
+})
 
 const formatPhone = (raw: string): string => {
   const digits = raw.replace(/\D/g, '').slice(0, 11)
@@ -273,15 +279,6 @@ watch(
   }
 )
 
-watch(
-  () => props.required,
-  (next, prev) => {
-    if (typeof prev !== 'boolean') {
-      console.log('required', next, prev)
-    }
-  }
-)
-
 defineExpose({ input })
 </script>
 
@@ -291,7 +288,7 @@ defineExpose({ input })
       class="field field-input relative flex w-full items-center gap-1.5"
       :class="{ 'cursor-default': disabled, disabled, readonly, required, linking }"
       :data-name="label"
-      :data-required="required"
+      :data-check-required="checkRequired"
     >
       <i
         v-if="label"

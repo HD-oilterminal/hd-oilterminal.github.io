@@ -196,4 +196,4 @@ export interface TabItem extends Option {
   count?: number
 }
 
-export type Checked = boolean | 'indeterminate' | 'Y' | 'N'
+export type Checked = boolean | 'indeterminate' | 'Y' | 'N' | string
