@@ -55,8 +55,9 @@ declare module 'realgrid' {
   }
 }
 
-GridBase.prototype.resetCurrent = function (this: GridBase) {
-  if ((this.getCurrent().itemIndex ?? -1) > -1) this.clearCurrent()
+GridBase.prototype.resetCurrent = function (this: GridBase, dataRow = -1) {
+  if (dataRow > -1) this.setCurrent({ dataRow })
+  else if ((this.getCurrent().itemIndex ?? -1) > -1) this.clearCurrent()
 }
 
 GridBase.prototype.getCurrentRowData = function (this: GridBase, dataRow = this.getCurrent().dataRow ?? -1) {

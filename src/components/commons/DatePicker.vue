@@ -12,7 +12,11 @@ import {
   DatePickerHeader,
   DatePickerNext,
   DatePickerPrev,
-  DatePickerRoot
+  DatePickerRoot,
+  PopoverAnchor,
+  PopoverContent,
+  PopoverPortal,
+  PopoverRoot
 } from 'reka-ui'
 import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -47,6 +51,9 @@ const dayStr = ref('')
 const internalValue = ref<DateValue | undefined>(toDate(props.modelValue))
 const placeholder = ref<DateValue | undefined>(toDate(props.modelValue))
 const isOpen = ref(false)
+// 달력은 body 로 portal 되므로 wrapper 와 별도로 추적
+const wrapperEl = ref<HTMLElement>()
+const contentEl = ref<HTMLElement>()
 const yearInput = ref<HTMLInputElement>()
 const monthInput = ref<HTMLInputElement>()
 const dayInput = ref<HTMLInputElement>()
@@ -103,10 +110,10 @@ const onUpdate = (value: DateValue | undefined) => {
   isOpen.value = false
 }
 
-const onFocusOut = (e: FocusEvent) => {
-  const wrapper = e.currentTarget as HTMLElement
+const onFocusOut = () => {
   setTimeout(() => {
-    if (wrapper.contains(document.activeElement)) return
+    const active = document.activeElement
+    if (wrapperEl.value?.contains(active) || contentEl.value?.contains(active)) return
     if (monthStr.value.length === 1) {
       monthStr.value = monthStr.value.padStart(2, '0')
       if (monthInput.value) monthInput.value.value = monthStr.value
@@ -276,10 +283,23 @@ const { onPointerDown, onPointerUp, onPointerCancel, onClickCapture, onWheel } =
   () => next.value?.$el.click()
 )
 
+// 입력 영역 조작은 달력의 바깥 클릭/포커스로 취급하지 않음 (닫힘은 onFocusOut·toggleOpen 이 담당)
+const onInteractOutside = (e: Event) => {
+  const target = (e as CustomEvent).detail?.originalEvent?.target as Node | null
+  if (wrapperEl.value?.contains(target)) e.preventDefault()
+}
+
 const toggleOpen = () => {
   if (props.disabled) return
   yearInput.value?.focus()
   isOpen.value = !isOpen.value
+}
+
+const onKeydown = (e: KeyboardEvent) => {
+  if (e.key !== 'Enter') return
+  const open = e.metaKey || e.ctrlKey
+  if (open) e.preventDefault()
+  isOpen.value = open
 }
 const onKeyup = (e: KeyboardEvent) => {
   if (e.key === 'Escape' && isOpen.value) {
@@ -290,10 +310,7 @@ const onKeyup = (e: KeyboardEvent) => {
     return
   }
 
-  if (e.key === 'Enter') {
-    isOpen.value = e.metaKey || e.altKey
-    return
-  }
+  if (e.key === 'Enter') return
 
   if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     const segments = [yearInput.value, monthInput.value, dayInput.value]
@@ -320,7 +337,7 @@ const onKeyup = (e: KeyboardEvent) => {
       >
         {{ label }}
       </i>
-      <div class="relative inline-block bg-white" @focusout="onFocusOut" @keyup="onKeyup">
+      <div ref="wrapperEl" class="relative inline-block bg-white" @focusout="onFocusOut" @keydown="onKeydown" @keyup="onKeyup">
         <DatePickerRoot
           v-model:placeholder="placeholder as DateValue"
           :model-value="internalValue as DateValue"
@@ -329,160 +346,186 @@ const onKeyup = (e: KeyboardEvent) => {
           granularity="hour"
           @update:model-value="onUpdate"
         >
-          <div
-            class="h-control-md inline-flex items-center rounded-md border border-gray-300 px-2 focus-within:ring-2 focus-within:ring-blue-500"
-            :class="[disabled || readonly ? 'cursor-default bg-gray-200! opacity-75' : '', required ? 'bg-[#fff9f0]!' : '']"
-          >
-            <input
-              ref="yearInput"
-              type="text"
-              inputmode="numeric"
-              data-type="date"
-              :disabled="disabled || readonly"
-              class="mr-1 w-9 rounded pr-1 text-center tabular-nums outline-none"
-            />
-            <span class="-mx-1.5 text-gray-500 select-none">-</span>
-            <input
-              ref="monthInput"
-              type="text"
-              inputmode="numeric"
-              data-type="date"
-              :disabled="disabled || readonly"
-              class="w-7 rounded px-1 text-center tabular-nums outline-none"
-            />
-            <span class="-mx-1.5 text-gray-500 select-none">-</span>
-            <input
-              ref="dayInput"
-              type="text"
-              inputmode="numeric"
-              data-type="date"
-              :disabled="disabled || readonly"
-              class="w-7 rounded px-1 text-center tabular-nums outline-none"
-            />
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              color="#ccc"
-              :class="disabled || readonly ? 'cursor-default' : 'cursor-pointer'"
-              @mousedown.prevent
-              @click="!disabled && !readonly && toggleOpen()"
-            >
-              <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
-              <line x1="16" x2="16" y1="2" y2="6" />
-              <line x1="8" x2="8" y1="2" y2="6" />
-              <line x1="3" x2="21" y1="10" y2="10" />
-            </svg>
-          </div>
-
-          <div v-if="isOpen" class="absolute top-full left-0 z-50 rounded-md border border-gray-200 bg-white shadow-lg">
-            <DatePickerCalendar
-              v-slot="{ grid, weekDays }"
-              class="p-1 select-none"
-              @pointerdown="onPointerDown"
-              @pointerup="onPointerUp"
-              @pointercancel="onPointerCancel"
-              @click.capture="onClickCapture"
-              @wheel.prevent="onWheel"
-            >
-              <DatePickerHeader class="mb-1 flex items-center justify-between">
-                <DatePickerPrev
-                  ref="prev"
-                  tabindex="-1"
-                  class="inline-flex h-7 w-7 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 disabled:opacity-75"
+          <PopoverRoot v-model:open="isOpen">
+            <PopoverAnchor as-child>
+              <div
+                class="h-control-md inline-flex items-center rounded-md border border-gray-300 px-2 focus-within:ring-2 focus-within:ring-blue-500"
+                :class="[disabled || readonly ? 'cursor-default bg-gray-200! opacity-75' : '', required ? 'bg-[#fff9f0]!' : '']"
+              >
+                <input
+                  ref="yearInput"
+                  type="text"
+                  inputmode="numeric"
+                  data-type="date"
+                  :disabled="disabled || readonly"
+                  class="mr-1 w-9 rounded pr-1 text-center tabular-nums outline-none"
+                />
+                <span class="-mx-1.5 text-gray-500 select-none">-</span>
+                <input
+                  ref="monthInput"
+                  type="text"
+                  inputmode="numeric"
+                  data-type="date"
+                  :disabled="disabled || readonly"
+                  class="w-7 rounded px-1 text-center tabular-nums outline-none"
+                />
+                <span class="-mx-1.5 text-gray-500 select-none">-</span>
+                <input
+                  ref="dayInput"
+                  type="text"
+                  inputmode="numeric"
+                  data-type="date"
+                  :disabled="disabled || readonly"
+                  class="w-7 rounded px-1 text-center tabular-nums outline-none"
+                />
+                <svg
+                  v-if="!disabled"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  color="#ccc"
+                  :class="disabled || readonly ? 'cursor-default' : 'cursor-pointer'"
+                  @mousedown.prevent
+                  @click="!disabled && !readonly && toggleOpen()"
                 >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="m15 18-6-6 6-6" />
-                  </svg>
-                </DatePickerPrev>
-                <div class="flex items-center gap-1 font-semibold text-gray-900" @wheel.stop>
-                  <select
-                    :value="headDate.year"
-                    tabindex="-1"
-                    class="head-select cursor-pointer rounded-md bg-transparent px-1 py-0.5 hover:bg-gray-100 focus:outline-none"
-                    @change="onYearChange"
-                  >
-                    <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
-                  </select>
-                  <select
-                    :value="headDate.month"
-                    tabindex="-1"
-                    class="head-select cursor-pointer rounded-md bg-transparent px-1 py-0.5 hover:bg-gray-100 focus:outline-none"
-                    @change="onMonthChange"
-                  >
-                    <option v-for="m in 12" :key="m" :value="m">{{ String(m).padStart(2, '0') }}</option>
-                  </select>
-                </div>
-                <DatePickerNext
-                  ref="next"
-                  tabindex="-1"
-                  class="inline-flex h-7 w-7 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 disabled:opacity-75"
-                >
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    stroke-width="2"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path d="m9 18 6-6-6-6" />
-                  </svg>
-                </DatePickerNext>
-              </DatePickerHeader>
+                  <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+                  <line x1="16" x2="16" y1="2" y2="6" />
+                  <line x1="8" x2="8" y1="2" y2="6" />
+                  <line x1="3" x2="21" y1="10" y2="10" />
+                </svg>
+              </div>
+            </PopoverAnchor>
 
-              <div class="relative z-1000 flex gap-1 text-sm">
-                <DatePickerGrid v-for="month in grid" :key="month.value.toString()">
-                  <DatePickerGridHead>
-                    <DatePickerGridRow class="flex">
-                      <DatePickerHeadCell v-for="day in weekDays" :key="day" class="w-6 text-center font-medium text-gray-400">
-                        {{ day }}
-                      </DatePickerHeadCell>
-                    </DatePickerGridRow>
-                  </DatePickerGridHead>
-                  <DatePickerGridBody class="space-y-px">
-                    <DatePickerGridRow v-for="(week, i) in month.rows" :key="i" class="flex">
-                      <DatePickerCell v-for="day in week" :key="day.toString()" :date="day" class="p-0">
-                        <DatePickerCellTrigger
-                          :day="day"
-                          :month="month.value"
+            <PopoverPortal>
+              <PopoverContent
+                side="bottom"
+                align="start"
+                class="z-50 outline-none"
+                @open-auto-focus.prevent
+                @close-auto-focus.prevent
+                @interact-outside="onInteractOutside"
+              >
+                <div
+                  ref="contentEl"
+                  class="rounded-md border border-gray-200 bg-white shadow-lg"
+                  @focusout="onFocusOut"
+                  @keydown="onKeydown"
+                  @keyup="onKeyup"
+                >
+                  <DatePickerCalendar
+                    v-slot="{ grid, weekDays }"
+                    class="p-1 select-none"
+                    @pointerdown="onPointerDown"
+                    @pointerup="onPointerUp"
+                    @pointercancel="onPointerCancel"
+                    @click.capture="onClickCapture"
+                    @wheel.prevent="onWheel"
+                  >
+                    <DatePickerHeader class="mb-1 flex items-center justify-between">
+                      <DatePickerPrev
+                        ref="prev"
+                        tabindex="-1"
+                        class="inline-flex h-7 w-7 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 disabled:opacity-75"
+                      >
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <path d="m15 18-6-6 6-6" />
+                        </svg>
+                      </DatePickerPrev>
+                      <div class="flex items-center gap-1 font-semibold text-gray-900" @wheel.stop>
+                        <select
+                          :value="headDate.year"
                           tabindex="-1"
-                          class="inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none data-disabled:pointer-events-none data-disabled:opacity-75 data-outside-view:text-gray-300 data-selected:bg-blue-600 data-selected:text-white data-selected:hover:bg-blue-700 data-today:font-semibold data-today:text-blue-600 data-selected:data-today:text-white"
-                        />
-                      </DatePickerCell>
-                    </DatePickerGridRow>
-                  </DatePickerGridBody>
-                </DatePickerGrid>
-              </div>
+                          class="head-select cursor-pointer rounded-md bg-transparent px-1 py-0.5 hover:bg-gray-100 focus:outline-none"
+                          @change="onYearChange"
+                        >
+                          <option v-for="y in years" :key="y" :value="y">{{ y }}</option>
+                        </select>
+                        <select
+                          :value="headDate.month"
+                          tabindex="-1"
+                          class="head-select cursor-pointer rounded-md bg-transparent px-1 py-0.5 hover:bg-gray-100 focus:outline-none"
+                          @change="onMonthChange"
+                        >
+                          <option v-for="m in 12" :key="m" :value="m">{{ String(m).padStart(2, '0') }}</option>
+                        </select>
+                      </div>
+                      <DatePickerNext
+                        ref="next"
+                        tabindex="-1"
+                        class="inline-flex h-7 w-7 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 disabled:opacity-75"
+                      >
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <path d="m9 18 6-6-6-6" />
+                        </svg>
+                      </DatePickerNext>
+                    </DatePickerHeader>
 
-              <div class="flex justify-center border-t border-gray-100">
-                <button
-                  type="button"
-                  tabindex="-1"
-                  class="rounded-md px-3 py-1 font-medium text-blue-600 hover:bg-blue-50"
-                  @click="goToday"
-                >
-                  Today
-                </button>
-              </div>
-            </DatePickerCalendar>
-          </div>
+                    <div class="relative z-1000 flex gap-1 text-sm">
+                      <DatePickerGrid v-for="month in grid" :key="month.value.toString()">
+                        <DatePickerGridHead>
+                          <DatePickerGridRow class="flex">
+                            <DatePickerHeadCell
+                              v-for="day in weekDays"
+                              :key="day"
+                              class="w-6 text-center font-medium text-gray-400"
+                            >
+                              {{ day }}
+                            </DatePickerHeadCell>
+                          </DatePickerGridRow>
+                        </DatePickerGridHead>
+                        <DatePickerGridBody class="space-y-px">
+                          <DatePickerGridRow v-for="(week, i) in month.rows" :key="i" class="flex">
+                            <DatePickerCell v-for="day in week" :key="day.toString()" :date="day" class="p-0">
+                              <DatePickerCellTrigger
+                                :day="day"
+                                :month="month.value"
+                                tabindex="-1"
+                                class="inline-flex h-6 w-6 items-center justify-center rounded-md transition-colors hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none data-disabled:pointer-events-none data-disabled:opacity-75 data-outside-view:text-gray-300 data-selected:bg-blue-600 data-selected:text-white data-selected:hover:bg-blue-700 data-today:font-semibold data-today:text-blue-600 data-selected:data-today:text-white"
+                              />
+                            </DatePickerCell>
+                          </DatePickerGridRow>
+                        </DatePickerGridBody>
+                      </DatePickerGrid>
+                    </div>
+
+                    <div class="flex justify-center border-t border-gray-100">
+                      <button
+                        type="button"
+                        tabindex="-1"
+                        class="rounded-md px-3 py-1 font-medium text-blue-600 hover:bg-blue-50"
+                        @click="goToday"
+                      >
+                        Today
+                      </button>
+                    </div>
+                  </DatePickerCalendar>
+                </div>
+              </PopoverContent>
+            </PopoverPortal>
+          </PopoverRoot>
         </DatePickerRoot>
       </div>
     </label>

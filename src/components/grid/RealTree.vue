@@ -86,22 +86,13 @@ onMounted(() => {
 
   core.onItemAllChecked = (grid, checked) => emit('itemAllChecked', checked, grid)
 
-  core.onCurrentChanged = (_g, newIndex) => {
-    if (newIndex.dataRow) {
-      emit('rowSelected', data.getJsonRow(newIndex.dataRow), newIndex.itemIndex ?? 0, core?.getCurrent().fieldName ?? '')
-    }
-  }
-
-  core.onCellClicked = (grid: GridBase, value: ClickData) => {
-    emit('cellClicked', value, grid)
-
-    if (value.dataRow != undefined) emit('rowClicked', data.getJsonRow(value.dataRow), value, grid)
-  }
-
   const click = (grid: GridBase, value: ClickData) => {
     emit('cellClicked', value, grid)
 
-    if (value.dataRow != undefined) emit('rowClicked', data.getJsonRow(value.dataRow), value, grid)
+    if (value.dataRow != undefined) {
+      emit('rowClicked', data.getJsonRow(value.dataRow), value, grid)
+      emit('rowSelected', data.getJsonRow(value.dataRow), value.dataRow, value.column ?? '')
+    }
   }
 
   core.onCellClicked = click

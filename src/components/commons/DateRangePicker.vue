@@ -2,6 +2,10 @@
 import { CalendarDate, type DateValue, endOfMonth, getLocalTimeZone, startOfMonth, today } from '@internationalized/date'
 import {
   type DateRange,
+  PopoverAnchor,
+  PopoverContent,
+  PopoverPortal,
+  PopoverRoot,
   RangeCalendarCell,
   RangeCalendarCellTrigger,
   RangeCalendarGrid,
@@ -58,6 +62,9 @@ const startView = shallowRef<DateValue | undefined>(toDate(props.start))
 const endView = shallowRef<DateValue | undefined>(toDate(props.end))
 const views = { start: startView, end: endView }
 const isOpen = ref(false)
+// 달력은 body 로 portal 되므로 wrapper 와 별도로 추적
+const wrapperEl = ref<HTMLElement>()
+const contentEl = ref<HTMLElement>()
 const jump = ref('monthly')
 
 function useSegments(key: 'start' | 'end', initial: string) {
@@ -255,10 +262,10 @@ const apply = () => {
   isOpen.value = false
 }
 
-const onFocusOut = (e: FocusEvent) => {
-  const wrapper = e.currentTarget as HTMLElement
+const onFocusOut = () => {
   setTimeout(() => {
-    if (wrapper.contains(document.activeElement)) return
+    const active = document.activeElement
+    if (wrapperEl.value?.contains(active) || contentEl.value?.contains(active)) return
     const sOk = startSeg.settle()
     const eOk = endSeg.settle()
     // 둘 다 비어 있으면 달력은 오늘 기준으로 복귀
@@ -347,6 +354,12 @@ const navs = {
 }
 
 // <label>(Field) 안에 놓이면 셀(div) 클릭이 label 활성화로 이어져 첫 labelable 요소(before 버튼)가 클릭됨 → 차단
+// 입력 영역 조작은 달력의 바깥 클릭/포커스로 취급하지 않음 (닫힘은 onFocusOut·toggleOpen 이 담당)
+const onInteractOutside = (e: Event) => {
+  const target = (e as CustomEvent).detail?.originalEvent?.target as Node | null
+  if (wrapperEl.value?.contains(target)) e.preventDefault()
+}
+
 const onClick = (e: MouseEvent) => {
   if (!(e.target as HTMLElement).closest('input,button,select')) e.preventDefault()
 }
@@ -356,6 +369,11 @@ const toggleOpen = () => {
   isOpen.value = !isOpen.value
 }
 const onKeydown = (e: KeyboardEvent) => {
+  if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+    e.preventDefault()
+    isOpen.value = true
+    return
+  }
   if (e.key === 'Escape' || e.key === 'Enter') {
     isOpen.value = false
     return
@@ -392,272 +410,287 @@ const onKeydown = (e: KeyboardEvent) => {
       >
         {{ label }}
       </i>
-      <span class="relative inline-block" @click="onClick" @focusout="onFocusOut" @keydown="onKeydown">
-        <div>
-          <div class="inline-flex items-center gap-1">
-            <button
-              v-if="!noButton"
-              type="button"
-              tabindex="-1"
-              :disabled="disabled || readonly"
-              class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 disabled:cursor-default disabled:opacity-75"
-              @click="shiftValue(-1)"
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
+      <span ref="wrapperEl" class="relative inline-block" @click="onClick" @focusout="onFocusOut" @keydown="onKeydown">
+        <PopoverRoot v-model:open="isOpen">
+          <PopoverAnchor as-child>
+            <div class="inline-flex items-center gap-1">
+              <button
+                v-if="!noButton"
+                type="button"
+                tabindex="-1"
+                :disabled="disabled || readonly"
+                class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 disabled:cursor-default disabled:opacity-75"
+                @click="shiftValue(-1)"
               >
-                <path d="m15 18-6-6 6-6" />
-              </svg>
-            </button>
-            <div
-              class="h-control-md inline-flex items-center rounded-md border border-gray-300 bg-white px-2 focus-within:ring-2 focus-within:ring-blue-500"
-              :class="[disabled || readonly ? 'cursor-default bg-gray-200! opacity-75' : '', required ? 'bg-[#fff9f0]!' : '']"
-            >
-              <input
-                :ref="startSeg.yearInput"
-                type="text"
-                inputmode="numeric"
-                data-type="date"
-                :disabled="disabled && readonly"
-                class="mr-1 w-9 rounded text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
-              />
-              <span class="-mx-1.5 text-gray-500 select-none">-</span>
-              <input
-                :ref="startSeg.monthInput"
-                type="text"
-                inputmode="numeric"
-                data-type="date"
-                :disabled="disabled || readonly"
-                class="w-7 text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
-              />
-              <span class="-mx-1.5 text-gray-500 select-none">-</span>
-              <input
-                :ref="startSeg.dayInput"
-                type="text"
-                inputmode="numeric"
-                data-type="date"
-                :disabled="disabled || readonly"
-                class="w-7 text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
-              />
-              <span class="px-1 text-gray-500 select-none">~</span>
-              <input
-                :ref="endSeg.yearInput"
-                type="text"
-                inputmode="numeric"
-                data-type="date"
-                :disabled="disabled || readonly"
-                class="w-10 rounded pr-1 text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
-              />
-              <span class="-mx-1.5 text-gray-500 select-none">-</span>
-              <input
-                :ref="endSeg.monthInput"
-                type="text"
-                inputmode="numeric"
-                data-type="date"
-                :disabled="disabled || readonly"
-                class="w-7 text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
-              />
-              <span class="-mx-1.5 text-gray-500 select-none">-</span>
-              <input
-                :ref="endSeg.dayInput"
-                type="text"
-                inputmode="numeric"
-                data-type="date"
-                :disabled="disabled || readonly"
-                class="w-7 text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
-              />
-              <svg
-                v-if="!disabled"
-                width="14"
-                height="14"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                color="#ccc"
-                :class="disabled || readonly ? 'cursor-default' : 'cursor-pointer'"
-                @mousedown.prevent
-                @click="!disabled && !readonly && toggleOpen()"
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="m15 18-6-6 6-6" />
+                </svg>
+              </button>
+              <div
+                class="h-control-md inline-flex items-center rounded-md border border-gray-300 bg-white px-2 focus-within:ring-2 focus-within:ring-blue-500"
+                :class="[disabled || readonly ? 'cursor-default bg-gray-200! opacity-75' : '', required ? 'bg-[#fff9f0]!' : '']"
               >
-                <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
-                <line x1="16" x2="16" y1="2" y2="6" />
-                <line x1="8" x2="8" y1="2" y2="6" />
-                <line x1="3" x2="21" y1="10" y2="10" />
-              </svg>
+                <input
+                  :ref="startSeg.yearInput"
+                  type="text"
+                  inputmode="numeric"
+                  data-type="date"
+                  :disabled="disabled && readonly"
+                  class="mr-1 w-9 rounded text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
+                />
+                <span class="-mx-1.5 text-gray-500 select-none">-</span>
+                <input
+                  :ref="startSeg.monthInput"
+                  type="text"
+                  inputmode="numeric"
+                  data-type="date"
+                  :disabled="disabled || readonly"
+                  class="w-7 text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
+                />
+                <span class="-mx-1.5 text-gray-500 select-none">-</span>
+                <input
+                  :ref="startSeg.dayInput"
+                  type="text"
+                  inputmode="numeric"
+                  data-type="date"
+                  :disabled="disabled || readonly"
+                  class="w-7 text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
+                />
+                <span class="px-1 text-gray-500 select-none">~</span>
+                <input
+                  :ref="endSeg.yearInput"
+                  type="text"
+                  inputmode="numeric"
+                  data-type="date"
+                  :disabled="disabled || readonly"
+                  class="w-10 rounded pr-1 text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
+                />
+                <span class="-mx-1.5 text-gray-500 select-none">-</span>
+                <input
+                  :ref="endSeg.monthInput"
+                  type="text"
+                  inputmode="numeric"
+                  data-type="date"
+                  :disabled="disabled || readonly"
+                  class="w-7 text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
+                />
+                <span class="-mx-1.5 text-gray-500 select-none">-</span>
+                <input
+                  :ref="endSeg.dayInput"
+                  type="text"
+                  inputmode="numeric"
+                  data-type="date"
+                  :disabled="disabled || readonly"
+                  class="w-7 text-center tabular-nums outline-none disabled:cursor-default disabled:opacity-75"
+                />
+                <svg
+                  v-if="!disabled"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  color="#ccc"
+                  :class="disabled || readonly ? 'cursor-default' : 'cursor-pointer'"
+                  @mousedown.prevent
+                  @click="!disabled && !readonly && toggleOpen()"
+                >
+                  <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+                  <line x1="16" x2="16" y1="2" y2="6" />
+                  <line x1="8" x2="8" y1="2" y2="6" />
+                  <line x1="3" x2="21" y1="10" y2="10" />
+                </svg>
+              </div>
+              <button
+                v-if="!noButton"
+                type="button"
+                tabindex="-1"
+                :disabled="disabled || readonly"
+                class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 disabled:cursor-default disabled:opacity-75"
+                @click="shiftValue(1)"
+              >
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="m9 18 6-6-6-6" />
+                </svg>
+              </button>
+
+              <Radio v-if="!noButton && !noOption" v-model="jump" :disabled="disabled || readonly" :items="JUMP_OPTIONS" />
             </div>
-            <button
-              v-if="!noButton"
-              type="button"
-              tabindex="-1"
-              :disabled="disabled || readonly"
-              class="inline-flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 disabled:cursor-default disabled:opacity-75"
-              @click="shiftValue(1)"
+          </PopoverAnchor>
+
+          <PopoverPortal>
+            <PopoverContent
+              side="bottom"
+              align="start"
+              class="z-50 outline-none"
+              @open-auto-focus.prevent
+              @close-auto-focus.prevent
+              @interact-outside="onInteractOutside"
             >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
+              <div
+                ref="contentEl"
+                class="rounded-md border border-gray-200 bg-white p-1 shadow-lg select-none"
+                @focusout="onFocusOut"
+                @keydown="onKeydown"
               >
-                <path d="m9 18 6-6-6-6" />
-              </svg>
-            </button>
-
-            <Radio v-if="!noButton && !noOption" v-model="jump" :disabled="disabled || readonly" :items="JUMP_OPTIONS" />
-          </div>
-
-          <div
-            v-if="isOpen"
-            class="absolute top-full left-0 z-50 rounded-md border border-gray-200 bg-white p-1 shadow-lg select-none"
-          >
-            <div class="flex gap-3">
-              <RangeCalendarRoot
-                v-for="side in SIDES"
-                :key="side"
-                v-slot="{ grid, weekDays }"
-                :model-value="calendarValue"
-                :placeholder="heads[side]"
-                :disabled="disabled || readonly"
-                :locale="locale"
-                readonly
-                @pointerdown="navs[side].onPointerDown"
-                @pointerup="navs[side].onPointerUp"
-                @pointercancel="navs[side].onPointerCancel"
-                @click.capture="navs[side].onClickCapture"
-                @wheel.prevent="navs[side].onWheel"
-              >
-                <div class="mb-1 flex items-center" :class="side === 'start' ? 'justify-start' : 'justify-end'">
-                  <button
-                    v-if="side === 'start'"
-                    type="button"
-                    tabindex="-1"
-                    class="inline-flex h-6 w-6 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100"
-                    @click="shiftView('start', -1)"
+                <div class="flex gap-3">
+                  <RangeCalendarRoot
+                    v-for="side in SIDES"
+                    :key="side"
+                    v-slot="{ grid, weekDays }"
+                    :model-value="calendarValue"
+                    :placeholder="heads[side]"
+                    :disabled="disabled || readonly"
+                    :locale="locale"
+                    readonly
+                    @pointerdown="navs[side].onPointerDown"
+                    @pointerup="navs[side].onPointerUp"
+                    @pointercancel="navs[side].onPointerCancel"
+                    @click.capture="navs[side].onClickCapture"
+                    @wheel.prevent="navs[side].onWheel"
                   >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <path d="m15 18-6-6 6-6" />
-                    </svg>
-                  </button>
-                  <div class="mx-4 flex items-center gap-1 font-semibold text-gray-900" @wheel.stop>
-                    <select
-                      :value="heads[side].year"
-                      tabindex="-1"
-                      class="head-select cursor-pointer rounded-md bg-transparent px-1 py-0.5 hover:bg-gray-100 focus:outline-none"
-                      @change="onYearChange(side, $event)"
-                    >
-                      <option v-for="y in years(heads[side].year)" :key="y" :value="y">{{ y }}</option>
-                    </select>
-                    <select
-                      :value="heads[side].month"
-                      tabindex="-1"
-                      class="head-select cursor-pointer rounded-md bg-transparent px-1 py-0.5 hover:bg-gray-100 focus:outline-none"
-                      @change="onMonthChange(side, $event)"
-                    >
-                      <option v-for="m in 12" :key="m" :value="m">{{ String(m).padStart(2, '0') }}</option>
-                    </select>
-                  </div>
-                  <button
-                    v-if="side === 'end'"
-                    type="button"
-                    tabindex="-1"
-                    class="inline-flex h-6 w-6 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100"
-                    @click="shiftView('end', 1)"
-                  >
-                    <svg
-                      width="16"
-                      height="16"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round"
-                    >
-                      <path d="m9 18 6-6-6-6" />
-                    </svg>
-                  </button>
+                    <div class="mb-1 flex items-center" :class="side === 'start' ? 'justify-start' : 'justify-end'">
+                      <button
+                        v-if="side === 'start'"
+                        type="button"
+                        tabindex="-1"
+                        class="inline-flex h-6 w-6 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100"
+                        @click="shiftView('start', -1)"
+                      >
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <path d="m15 18-6-6 6-6" />
+                        </svg>
+                      </button>
+                      <div class="mx-4 flex items-center gap-1 font-semibold text-gray-900" @wheel.stop>
+                        <select
+                          :value="heads[side].year"
+                          tabindex="-1"
+                          class="head-select cursor-pointer rounded-md bg-transparent px-1 py-0.5 hover:bg-gray-100 focus:outline-none"
+                          @change="onYearChange(side, $event)"
+                        >
+                          <option v-for="y in years(heads[side].year)" :key="y" :value="y">{{ y }}</option>
+                        </select>
+                        <select
+                          :value="heads[side].month"
+                          tabindex="-1"
+                          class="head-select cursor-pointer rounded-md bg-transparent px-1 py-0.5 hover:bg-gray-100 focus:outline-none"
+                          @change="onMonthChange(side, $event)"
+                        >
+                          <option v-for="m in 12" :key="m" :value="m">{{ String(m).padStart(2, '0') }}</option>
+                        </select>
+                      </div>
+                      <button
+                        v-if="side === 'end'"
+                        type="button"
+                        tabindex="-1"
+                        class="inline-flex h-6 w-6 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100"
+                        @click="shiftView('end', 1)"
+                      >
+                        <svg
+                          width="16"
+                          height="16"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          stroke-width="2"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        >
+                          <path d="m9 18 6-6-6-6" />
+                        </svg>
+                      </button>
+                    </div>
+
+                    <RangeCalendarGrid v-for="month in grid" :key="month.value.toString()" class="text-sm">
+                      <RangeCalendarGridHead>
+                        <RangeCalendarGridRow class="flex">
+                          <RangeCalendarHeadCell
+                            v-for="day in weekDays"
+                            :key="day"
+                            class="w-6 text-center font-medium text-gray-400"
+                          >
+                            {{ day }}
+                          </RangeCalendarHeadCell>
+                        </RangeCalendarGridRow>
+                      </RangeCalendarGridHead>
+                      <RangeCalendarGridBody class="space-y-px">
+                        <RangeCalendarGridRow v-for="(week, i) in month.rows" :key="i" class="flex">
+                          <RangeCalendarCell v-for="day in week" :key="day.toString()" :date="day" class="p-0">
+                            <RangeCalendarCellTrigger
+                              :day="day"
+                              :month="month.value"
+                              tabindex="-1"
+                              class="inline-flex h-6 w-6 items-center justify-center rounded transition-colors hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none data-disabled:pointer-events-none data-disabled:opacity-75 data-highlighted:rounded-none data-highlighted:bg-blue-100 data-outside-view:bg-transparent! data-outside-view:text-gray-300! data-selected:rounded-none data-selected:bg-blue-100 data-selection-end:rounded-r-md data-selection-end:bg-blue-600 data-selection-end:text-white data-selection-start:rounded-l-md data-selection-start:bg-blue-600 data-selection-start:text-white data-today:font-semibold data-today:text-blue-600 data-selection-end:data-today:text-white data-selection-start:data-today:text-white"
+                              :class="{ 'rounded-md bg-blue-600 text-white!': isPicked(day) }"
+                              @click="pick(side, day)"
+                            />
+                          </RangeCalendarCell>
+                        </RangeCalendarGridRow>
+                      </RangeCalendarGridBody>
+                    </RangeCalendarGrid>
+                  </RangeCalendarRoot>
                 </div>
 
-                <RangeCalendarGrid v-for="month in grid" :key="month.value.toString()" class="text-sm">
-                  <RangeCalendarGridHead>
-                    <RangeCalendarGridRow class="flex">
-                      <RangeCalendarHeadCell
-                        v-for="day in weekDays"
-                        :key="day"
-                        class="w-6 text-center font-medium text-gray-400"
-                      >
-                        {{ day }}
-                      </RangeCalendarHeadCell>
-                    </RangeCalendarGridRow>
-                  </RangeCalendarGridHead>
-                  <RangeCalendarGridBody class="space-y-px">
-                    <RangeCalendarGridRow v-for="(week, i) in month.rows" :key="i" class="flex">
-                      <RangeCalendarCell v-for="day in week" :key="day.toString()" :date="day" class="p-0">
-                        <RangeCalendarCellTrigger
-                          :day="day"
-                          :month="month.value"
-                          tabindex="-1"
-                          class="inline-flex h-6 w-6 items-center justify-center rounded transition-colors hover:bg-gray-100 focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:outline-none data-disabled:pointer-events-none data-disabled:opacity-75 data-highlighted:rounded-none data-highlighted:bg-blue-100 data-outside-view:bg-transparent! data-outside-view:text-gray-300! data-selected:rounded-none data-selected:bg-blue-100 data-selection-end:rounded-r-md data-selection-end:bg-blue-600 data-selection-end:text-white data-selection-start:rounded-l-md data-selection-start:bg-blue-600 data-selection-start:text-white data-today:font-semibold data-today:text-blue-600 data-selection-end:data-today:text-white data-selection-start:data-today:text-white"
-                          :class="{ 'rounded-md bg-blue-600 text-white!': isPicked(day) }"
-                          @click="pick(side, day)"
-                        />
-                      </RangeCalendarCell>
-                    </RangeCalendarGridRow>
-                  </RangeCalendarGridBody>
-                </RangeCalendarGrid>
-              </RangeCalendarRoot>
-            </div>
-
-            <div class="flex items-center justify-around border-t border-gray-100">
-              <button
-                type="button"
-                tabindex="-1"
-                class="rounded-md px-3 py-1 font-medium text-blue-600 hover:bg-blue-50"
-                @click="goToday('start')"
-              >
-                Today
-              </button>
-              <button
-                type="button"
-                tabindex="-1"
-                class="rounded-md px-3 py-1 font-medium text-blue-600 hover:bg-blue-50"
-                @click="apply"
-              >
-                확인
-              </button>
-              <button
-                type="button"
-                tabindex="-1"
-                class="rounded-md px-3 py-1 font-medium text-blue-600 hover:bg-blue-50"
-                @click="goToday('end')"
-              >
-                Today
-              </button>
-            </div>
-          </div>
-        </div>
+                <div class="flex items-center justify-around border-t border-gray-100">
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="rounded-md px-3 py-1 font-medium text-blue-600 hover:bg-blue-50"
+                    @click="goToday('start')"
+                  >
+                    Today
+                  </button>
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="rounded-md px-3 py-1 font-medium text-blue-600 hover:bg-blue-50"
+                    @click="apply"
+                  >
+                    확인
+                  </button>
+                  <button
+                    type="button"
+                    tabindex="-1"
+                    class="rounded-md px-3 py-1 font-medium text-blue-600 hover:bg-blue-50"
+                    @click="goToday('end')"
+                  >
+                    Today
+                  </button>
+                </div>
+              </div>
+            </PopoverContent>
+          </PopoverPortal>
+        </PopoverRoot>
       </span>
     </label>
   </div>

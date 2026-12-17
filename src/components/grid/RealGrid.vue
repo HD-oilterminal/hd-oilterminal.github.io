@@ -18,7 +18,7 @@ const props = withDefaults(defineProps<GridProps>(), {
   checkable: false
 })
 
-const emit = defineEmits<{
+const emits = defineEmits<{
   rowSelected: [data: RowObject, row: number, column: string]
   cellClicked: [cell: ClickData, grid: GridBase]
   rowClicked: [row: RowObject, cell: ClickData, grid: GridBase]
@@ -72,22 +72,13 @@ const mount = () => {
 
   if (props.id) (globalThis.G ??= {})[props.id] = Object.assign(core, { provider: data }) as GridEntry
 
-  core.onCurrentChanged = (_g, newIndex) => {
-    if (newIndex.dataRow != undefined && newIndex.dataRow > -1) {
-      emit('rowSelected', data.getJsonRow(newIndex.dataRow), newIndex.itemIndex ?? 0, core?.getCurrent().fieldName ?? '')
-    }
-  }
-
-  core.onCellClicked = (grid: GridBase, value: ClickData) => {
-    emit('cellClicked', value, grid)
-
-    if (value.dataRow != undefined) emit('rowClicked', data.getJsonRow(value.dataRow), value, grid)
-  }
-
   const click = (grid: GridBase, value: ClickData) => {
-    emit('cellClicked', value, grid)
+    emits('cellClicked', value, grid)
 
-    if (value.dataRow != undefined) emit('rowClicked', data.getJsonRow(value.dataRow), value, grid)
+    if (value.dataRow != undefined) {
+      emits('rowClicked', data.getJsonRow(value.dataRow), value, grid)
+      emits('rowSelected', data.getJsonRow(value.dataRow), value.dataRow, value.column ?? '')
+    }
   }
 
   core.onCellClicked = click
@@ -95,9 +86,9 @@ const mount = () => {
   const dblclick = (grid: GridBase, value: ClickData) => {
     if (value.dataRow != undefined) grid.showEditor(true)
 
-    emit('cellDblclicked', value, grid)
+    emits('cellDblclicked', value, grid)
 
-    if (value.dataRow != undefined) emit('rowDblclicked', data.getJsonRow(value.dataRow), value, grid)
+    if (value.dataRow != undefined) emits('rowDblclicked', data.getJsonRow(value.dataRow), value, grid)
 
     window._grid = core
   }
@@ -144,7 +135,7 @@ const mount = () => {
     }
   }
 
-  emit('ready', core, data)
+  emits('ready', core, data)
 }
 
 const unmount = () => {
@@ -190,7 +181,7 @@ defineExpose({
         :model-value="pageable.page"
         :items-per-page="1"
         :total="pageable.total_page"
-        @update:model-value="emit('paging', $event)"
+        @update:model-value="emits('paging', $event)"
       />
       <Select
         v-if="size"
@@ -201,7 +192,7 @@ defineExpose({
             .map(i => ({ label: '' + i, value: '' + i }))
         "
         :model-value="size"
-        @update:model-value="v => emit('sizing', Number(v))"
+        @update:model-value="v => emits('sizing', Number(v))"
       />
     </div>
   </div>
