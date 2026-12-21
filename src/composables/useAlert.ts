@@ -68,13 +68,15 @@ export const useAlert = () => {
         const control = field.querySelector<HTMLInputElement>('input:not([type=hidden]), textarea, select')
 
         const value = isSelect ? field.getAttribute('data-selected') : control?.value
-        const isCheckRequired = field.getAttribute('data-check-required') ?? 'true'
-        if (value && isCheckRequired) continue
+        const isCheckRequired =
+          field.getAttribute('data-check-required') === 'false' ? false : !!field.getAttribute('data-check-required')
+        if (value || isCheckRequired) continue
 
         const label =
           field.getAttribute('data-name') ||
           field.querySelector('i')?.textContent?.trim() ||
           field.closest('[data-name]')?.getAttribute('data-name') ||
+          field.closest('[data-name]')?.parentElement?.closest('[data-name]')?.getAttribute('data-name') ||
           ''
 
         return {

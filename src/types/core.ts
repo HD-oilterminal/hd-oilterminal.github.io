@@ -74,6 +74,10 @@ export interface GridProps {
    * 페이지당 표출되는 행의 개수
    */
   size?: number
+  /**
+   * 페이지 정보가 없을 때도 페이지네이션 자리(높이)만 차지
+   */
+  occupyEmptyPagination?: boolean
 }
 
 export type Row = RowObject

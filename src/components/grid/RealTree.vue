@@ -194,5 +194,6 @@ defineExpose({
         @update:model-value="v => emit('sizing', Number(v))"
       />
     </div>
+    <div v-else-if="occupyEmptyPagination" class="realgrid-pagination h-9" />
   </div>
 </template>

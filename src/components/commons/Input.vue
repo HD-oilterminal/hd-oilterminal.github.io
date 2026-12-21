@@ -229,14 +229,16 @@ onMounted(() => {
 })
 
 const iconAction = (e: Event) => {
-  if (
-    e instanceof MouseEvent ||
-    (e instanceof KeyboardEvent && (((e.metaKey || e.ctrlKey) && e.key === 'Enter') || e.key === 'F2'))
-  ) {
+  if (e instanceof MouseEvent) {
     input.value?.focus()
     emits('iconClick')
+  }
 
-    if (props.linking) popupLinking(e)
+  if (e instanceof KeyboardEvent && ['Enter', 'F2', 'Tab'].includes(e.key)) {
+    input.value?.focus()
+    if (!(e.key === 'Tab' && !props.linking)) emits('iconClick')
+
+    if (!e.ctrlKey && !e.metaKey && props.linking) popupLinking(e)
   }
 }
 
@@ -250,8 +252,11 @@ const popupLinking = (e: Event) => {
   }
 
   if (element) {
-    e.preventDefault()
-    e.stopPropagation()
+    if (!(e instanceof KeyboardEvent) || e.key !== 'Tab') {
+      e.preventDefault()
+      e.stopPropagation()
+    }
+
     document.documentElement.dataset.popupKeyword = (element as HTMLInputElement).value
     setTimeout(() => delete document.documentElement.dataset.popupKeyword, 1000)
   }
@@ -287,6 +292,7 @@ defineExpose({ input })
     <label
       class="field field-input relative flex w-full items-center gap-1.5"
       :class="{ 'cursor-default': disabled, disabled, readonly, required, linking }"
+      :tabindex="disabled ? -1 : undefined"
       :data-name="label"
       :data-check-required="checkRequired"
     >
@@ -302,7 +308,7 @@ defineExpose({ input })
         :class="[
           disabled ? 'cursor-default' : '',
           disabled || readonly ? 'bg-gray-200! opacity-75' : '',
-          required !== false ? 'bg-[#fff9f0]!' : '',
+          required ? 'bg-[#fff9f0]!' : '',
           prefix ? 'gap-0!' : '',
           $props.class
         ]"
@@ -313,6 +319,7 @@ defineExpose({ input })
           v-bind="$attrs"
           ref="input"
           :type="type"
+          :tabindex="disabled ? -1 : undefined"
           :placeholder="Array.isArray(placeholder) ? placeholder.join(', ') : placeholder"
           :disabled="disabled"
           :readonly="readonly"
@@ -325,6 +332,7 @@ defineExpose({ input })
           v-bind="$attrs"
           ref="input"
           type="text"
+          :tabindex="disabled ? -1 : undefined"
           :inputmode="isTel ? 'tel' : 'numeric'"
           :placeholder="Array.isArray(placeholder) ? placeholder.join(', ') : placeholder"
           :disabled="disabled"
@@ -346,10 +354,11 @@ defineExpose({ input })
           ref="input"
           type="text"
           inputmode="decimal"
+          :tabindex="disabled ? -1 : undefined"
           :placeholder="Array.isArray(placeholder) ? placeholder.join(', ') : placeholder"
           :disabled="disabled"
           :readonly="readonly"
-          :class="`w-full shrink grow bg-transparent px-0.5 text-right tabular-nums outline-none disabled:cursor-default disabled:text-gray-800 ${props.inputClass}`"
+          :class="`w-full shrink grow bg-transparent px-0.5 text-right tracking-normal tabular-nums outline-none disabled:cursor-default disabled:text-gray-800 ${props.inputClass}`"
           @focusin="(e: Event) => (e.target as HTMLInputElement).select()"
           @copy="
             (e: ClipboardEvent) => {
