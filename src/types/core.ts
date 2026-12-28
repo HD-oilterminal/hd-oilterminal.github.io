@@ -78,6 +78,10 @@ export interface GridProps {
    * 페이지 정보가 없을 때도 페이지네이션 자리(높이)만 차지
    */
   occupyEmptyPagination?: boolean
+  /**
+   * 위/아래 방향키로 선택없이 행 이동 가능
+   */
+  nonSelectMovable?: boolean
 }
 
 export type Row = RowObject
@@ -201,3 +205,24 @@ export interface TabItem extends Option {
 }
 
 export type Checked = boolean | 'indeterminate' | 'Y' | 'N' | string
+
+export interface MenuLv1Item {
+  menu_id: string
+  menu_nm: string
+  menu_nm_eng?: string
+  dsply_ordr: number
+  icon_nm?: string
+}
+
+export interface MenuLv2Item extends Record<string, unknown> {
+  menu_id: string
+  upper_menu_id: string
+  menu_nm: string
+  menu_nm_eng?: string
+  page_url: string
+  controller_url: string
+  dsply_ordr: number
+  access?: boolean
+  create?: boolean
+  delete?: boolean
+}

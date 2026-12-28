@@ -258,7 +258,7 @@ const popupLinking = (e: Event) => {
     }
 
     document.documentElement.dataset.popupKeyword = (element as HTMLInputElement).value
-    setTimeout(() => delete document.documentElement.dataset.popupKeyword, 1000)
+    setTimeout(() => delete document.documentElement.dataset.popupKeyword, 1500)
   }
 }
 

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 
-import type { MenuLv1Item, MenuLv2Item } from '../../types/menu'
+import type { MenuLv1Item, MenuLv2Item } from '../../types/core'
 
 const menus = menuSystem()
 const { tabs, open: mdiOpen, isOpen: isMdiOpen } = mdiSystem()

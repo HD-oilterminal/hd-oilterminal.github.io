@@ -3,23 +3,7 @@ import 'pinia-plugin-persistedstate'
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 
-export interface MenuLv1Item {
-  menu_id: string
-  menu_nm: string
-  menu_nm_eng?: string
-  dsply_ordr: number
-  icon_nm?: string
-}
-
-export interface MenuLv2Item {
-  menu_id: string
-  upper_menu_id: string
-  menu_nm: string
-  menu_nm_eng?: string
-  page_url: string
-  controller_url: string
-  dsply_ordr: number
-}
+import type { MenuLv1Item, MenuLv2Item } from '../types/core'
 
 export interface TotalMenuContent {
   menu_lv1_list: MenuLv1Item[]
@@ -36,7 +20,12 @@ export const menuSystem = defineStore(
 
     const load = async (_menus?: TotalMenuContent) => {
       menuLv1.value = _menus?.menu_lv1_list ?? []
-      menuLv2.value = _menus?.menu_lv2_list ?? []
+      menuLv2.value = (_menus?.menu_lv2_list ?? []).map(m => ({
+        ...m,
+        access: m.inqire_yn === 'Y',
+        create: m.upd_yn === 'Y',
+        delete: m.delete_yn === 'Y'
+      }))
     }
 
     const clear = () => {

@@ -19,7 +19,6 @@ const props = withDefaults(defineProps<GridProps>(), {
 })
 
 const emits = defineEmits<{
-  rowSelected: [data: RowObject, row: number, column: string]
   cellClicked: [cell: ClickData, grid: GridBase]
   rowClicked: [row: RowObject, cell: ClickData, grid: GridBase]
   cellDblclicked: [cell: ClickData, grid: GridBase]
@@ -77,7 +76,6 @@ const mount = () => {
 
     if (value.dataRow != undefined) {
       emits('rowClicked', data.getJsonRow(value.dataRow), value, grid)
-      emits('rowSelected', data.getJsonRow(value.dataRow), value.dataRow, value.column ?? '')
     }
   }
 
@@ -104,6 +102,20 @@ const mount = () => {
 
     action(grid, { field: fieldIndex, column: typeof column === 'string' ? column : column?.name, ...current })
     return false
+  }
+
+  core.onKeyUp = (grid, event) => {
+    if (!['ArrowUp', 'ArrowDown'].includes(event.key) || grid.isEditing() || props.nonSelectMovable) return
+
+    const { column, fieldIndex, ...current } = grid.getCurrent()
+    if (current.dataRow == undefined || current.dataRow < 0) return
+
+    emits(
+      'rowClicked',
+      data.getJsonRow(current.dataRow),
+      { field: fieldIndex, column: typeof column === 'string' ? column : column?.name, ...current },
+      grid
+    )
   }
 
   const contextMenus = Object.keys(props.contextMenu ?? {}).map(label => ({ label, name: 'custom:' + label }))

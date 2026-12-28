@@ -18,8 +18,7 @@ const props = withDefaults(defineProps<TreeProps>(), {
   expanded: false
 })
 
-const emit = defineEmits<{
-  rowSelected: [data: RowObject, row: number, column: string]
+const emits = defineEmits<{
   cellClicked: [clickData: ClickData, grid: GridBase]
   rowClicked: [row: RowObject, data: ClickData, grid: GridBase]
   cellDblclicked: [data: ClickData, grid: GridBase]
@@ -81,17 +80,16 @@ onMounted(() => {
         core.setCheckableOfRow(row, !parentChecked)
       }
     }
-    emit('itemChecked', itemIndex, checked, grid)
+    emits('itemChecked', itemIndex, checked, grid)
   }
 
-  core.onItemAllChecked = (grid, checked) => emit('itemAllChecked', checked, grid)
+  core.onItemAllChecked = (grid, checked) => emits('itemAllChecked', checked, grid)
 
   const click = (grid: GridBase, value: ClickData) => {
-    emit('cellClicked', value, grid)
+    emits('cellClicked', value, grid)
 
     if (value.dataRow != undefined) {
-      emit('rowClicked', data.getJsonRow(value.dataRow), value, grid)
-      emit('rowSelected', data.getJsonRow(value.dataRow), value.dataRow, value.column ?? '')
+      emits('rowClicked', data.getJsonRow(value.dataRow), value, grid)
     }
   }
 
@@ -100,9 +98,9 @@ onMounted(() => {
   const dblclick = (grid: GridBase, value: ClickData) => {
     if (value.dataRow != undefined) grid.showEditor(true)
 
-    emit('cellDblclicked', value, grid)
+    emits('cellDblclicked', value, grid)
 
-    if (value.dataRow != undefined) emit('rowDblclicked', data.getJsonRow(value.dataRow), value, grid)
+    if (value.dataRow != undefined) emits('rowDblclicked', data.getJsonRow(value.dataRow), value, grid)
   }
 
   core.onCellDblClicked = dblclick
@@ -116,6 +114,20 @@ onMounted(() => {
 
     action(grid, { field: fieldIndex, column: typeof column === 'string' ? column : column?.name, ...current })
     return false
+  }
+
+  core.onKeyUp = (grid, event) => {
+    if (!['ArrowUp', 'ArrowDown'].includes(event.key) || grid.isEditing() || props.nonSelectMovable) return
+
+    const { column, fieldIndex, ...current } = grid.getCurrent()
+    if (current.dataRow == undefined || current.dataRow < 0) return
+
+    emits(
+      'rowClicked',
+      data.getJsonRow(current.dataRow),
+      { field: fieldIndex, column: typeof column === 'string' ? column : column?.name, ...current },
+      grid
+    )
   }
 
   const contextMenus = Object.keys(props.contextMenu ?? {}).map(label => ({ label, name: 'custom:' + label }))
@@ -146,7 +158,7 @@ onMounted(() => {
     }
   }
 
-  emit('ready', core, data)
+  emits('ready', core, data)
 })
 
 onBeforeUnmount(() => {
@@ -180,7 +192,7 @@ defineExpose({
         :model-value="pageable.page"
         :items-per-page="1"
         :total="pageable.total_page"
-        @update:model-value="emit('paging', $event)"
+        @update:model-value="emits('paging', $event)"
       />
       <Select
         v-if="size"
@@ -191,7 +203,7 @@ defineExpose({
             .map(i => ({ label: '' + i, value: '' + i }))
         "
         :model-value="size"
-        @update:model-value="v => emit('sizing', Number(v))"
+        @update:model-value="v => emits('sizing', Number(v))"
       />
     </div>
     <div v-else-if="occupyEmptyPagination" class="realgrid-pagination h-9" />
