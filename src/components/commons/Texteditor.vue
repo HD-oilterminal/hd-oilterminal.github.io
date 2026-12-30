@@ -88,7 +88,7 @@ watch(model, value => {
 </script>
 
 <template>
-  <div class="texteditor w-64" :class="{ readonly }" @click.prevent>
+  <div class="texteditor w-64" :class="{ readonly }" @click.capture.prevent>
     <div ref="el" :style="rows === 'auto' ? { height: '100%' } : { height: `calc(${rows ?? 3} * 1rem + 24px)` }">
       <p v-if="$props.placeholder" class="bg-gray-200 p-2 text-center">{{ $props.placeholder }}</p>
     </div>
