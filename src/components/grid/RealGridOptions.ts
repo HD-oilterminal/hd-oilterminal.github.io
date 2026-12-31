@@ -53,6 +53,13 @@ declare module 'realgrid' {
      */
     getCheckedRowData(): Row[]
   }
+
+  interface TreeView {
+    /**
+     * 펼쳐진 행이 하나라도 있으면 전체 접기, 없으면 전체 펼치기
+     */
+    expandToggle(): void
+  }
 }
 
 GridBase.prototype.resetCurrent = function (this: GridBase, dataRow = -1) {
@@ -73,6 +80,11 @@ GridBase.prototype.getCheckedRowData = function (this: GridBase) {
   const provider = this.getDataSource()
   const checked = this instanceof TreeView ? this.getCheckedRows(false) : (this as GridBase as GridView).getCheckedRows()
   return checked.map(row => provider.getJsonRow(row) as Row)
+}
+
+TreeView.prototype.expandToggle = function (this: TreeView) {
+  for (let i = this.getItemCount(); i--; ) if (this.getModel(i, true).expanded) return this.collapseAll()
+  this.expandAll()
 }
 
 export type ColumnType = DataColumn | SeriesColumn | LiteralColumn | ConfigObject | string

@@ -67,6 +67,8 @@ export const useAlert = () => {
         const isSelect = field.hasAttribute('data-selected')
         const control = field.querySelector<HTMLInputElement>('input:not([type=hidden]), textarea, select')
 
+        if (control?.type === 'file' && Number(control?.dataset.length) > 0) continue
+
         const value = isSelect ? field.getAttribute('data-selected') : control?.value
         const isCheckRequired =
           field.getAttribute('data-check-required') === 'false' ? false : !!field.getAttribute('data-check-required')
